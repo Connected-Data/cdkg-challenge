@@ -333,7 +333,7 @@ def test_a_graph_built_before_the_schedule_still_lists_the_conference_s_talks(mo
     query = graph._query
 
     def old_schema(cypher, parameters=None):
-        if "starts_at" in cypher:
+        if "starts_at" in cypher or "ends_at" in cypher:
             raise RuntimeError("Binder exception: Cannot find property starts_at for t.")
         return query(cypher, parameters)
 
