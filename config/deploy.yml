@@ -39,9 +39,9 @@ servers:
         SERVICE_PORT: "8503"
         ROOT_PATH: /ingestion
         REPO_ROOT: /repo
-        # The fork is what this workflow deploys, so the working copy tracks it
-        # too; switch back to Connected-Data/cdkg-challenge once upstream merges.
-        GITHUB_REPO: aaleksandar/cdkg-challenge
+        # The repository the working copy is cloned from and publishes talks to.
+        # The GitHub App must be installed on it.
+        GITHUB_REPO: Connected-Data/cdkg-challenge
         # Data paths point into the git working copy, not the baked-in image.
         TRANSCRIPTS_DIR: /repo/Transcripts
         KUZU_DIR: /repo/src/kuzu
@@ -146,7 +146,7 @@ accessories:
     # proxy, for Let's Encrypt to issue. Kamal's deploy does not reboot
     # accessories: after changing this block, run `kamal accessory reboot explorer`.
     proxy:
-      host: <%= ENV.fetch('EXPLORER_DOMAIN', 'explorer.eudaform.org') %>
+      host: <%= ENV.fetch('EXPLORER_DOMAIN', "explorer.#{ENV.fetch('CDKG_DOMAIN')}") %>
       ssl: true
       app_port: 8000
       healthcheck:
