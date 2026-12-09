@@ -1,0 +1,10 @@
+{# One line saying what the selected lane is, directly under its tab and above
+   the toolbar, so the answer to "what does this mean?" is already on screen.
+   Swapped out-of-band with every rows response, since the lane changes with the
+   filter. #}
+{% if LANE_NOTES.get(lane) %}
+<p class="section-note">
+  <span class="what">{{ LANE_LABELS.get(lane, 'All videos') }}</span>
+  {{ LANE_NOTES[lane] | linkify_channel }}
+</p>
+{% endif %}

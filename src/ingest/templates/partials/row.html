@@ -1,0 +1,101 @@
+{# One talk. Rendered standalone too, so a row can replace itself while its run
+   advances — a status that stays "Not ingested" through a completed pipeline is
+   worse than no status at all.
+
+   A row is a channel video, a talk HeySummit seeded that has no video yet, or
+   both once they have met. Files on disk that are neither are listed under
+   Advanced, where the fix for each of them lives. #}
+{% set busy = s.status == 'in_progress' %}
+{# A talk being ingested is highlighted in place and its status cell names the
+   stage. There is no banner above the sheet: the same talk in two places, with
+   the row still saying "Not ingested", read as two different videos. #}
+<tr class="{{ 'is-quiet' if s.lane == 'excluded' }} {{ 'is-live' if busy }}"
+    id="talk-{{ s.key }}" data-video="{{ s.video_id or '' }}"
+    {% if oob %}hx-swap-oob="true"{% endif %}
+    hx-get="{{ base }}/video/{{ s.key | urlencode }}" hx-target="#drawer" hx-swap="innerHTML">
+  <td>
+    {# The row's own click opens the drawer, so its refresh lives on a separate
+       element that replaces the whole row. Polls only while the pipeline is
+       running and stops on its own, because the replacement carries no trigger. #}
+    {% if busy %}
+      <span hidden hx-get="{{ base }}/row/{{ s.key | urlencode }}"
+            hx-trigger="every 2s" hx-target="closest tr" hx-swap="outerHTML"></span>
+    {% endif %}
+    {# The full YouTube title, "Talk | Speaker | Event", so the kind of video is
+       readable by scanning the column. #}
+    <div class="title">{{ s.display_title }}
+      {# A panel or workshop says so wherever it is, ingested or not, with what
+         says it is one. #}
+      {% if s.session %}<span class="chip" data-tip="Several speakers, so not ingested automatically: {{ s.session[1] }}.">{{ s.session_label }}</span>{% endif %}
+    </div>
+    <div class="sub">
+      {# Curated values read solid; parsed previews are dimmed and marked, so a
+         guess is never mistaken for a recorded fact. #}
+      {% if s.speaker %}<span class="who">{{ s.speaker }}</span>
+      {% elif s.parsed_speaker %}<span class="guess">{{ s.parsed_speaker }}</span>{% endif %}
+      {% if s.event %}<span>{{ s.event }}</span>
+      {% elif s.parsed_event %}<span class="guess">{{ s.parsed_event }}</span>{% endif %}
+      {% if s.missing_curation %}<span>missing {{ s.missing_curation | join(', ') }}</span>{% endif %}
+    </div>
+  </td>
+  {# The upload date when there is a video; the date the talk was given when
+     there is not yet. Both are the timeline the sheet reads in. #}
+  <td class="when">{{ s.when | day }}{% if s.is_upcoming %} <span class="muted" title="Premieres on this date">soon</span>{% endif %}</td>
+  <td>
+    {# The lane is what the column says; the specific diagnosis behind it is one
+       hover away, because "orphaned" and "untagged" mean nothing to an admin who
+       has not read reconcile.py. #}
+    <span class="state badge l-{{ s.lane }}" data-tip="{{ STATUS_NOTES.get(s.status, '') }}">
+      <i class="dot"></i><span class="label">
+        {%- if busy and s.run and s.run.current_stage -%}
+          {{ STAGE_LABELS.get(s.run.current_stage, s.run.current_stage) }}
+          <span class="step">{{ s.run.done }}/{{ s.run.total }}</span>
+        {%- elif busy -%}
+          Queued
+        {%- elif s.status == 'multi_speaker' -%}
+          {{ s.session_label }} — not ingested
+        {%- elif s.status in ROW_SAYS_STATUS -%}
+          {{ STATUS_LABELS[s.status] }}
+        {%- else -%}
+          {{ LANE_LABELS[s.lane] }}
+        {%- endif -%}
+      </span>
+    </span>
+  </td>
+  <td class="num">{{ s.tag_count or '—' }}</td>
+  <td class="dur">{{ s.duration | duration }}</td>
+  {# Real links, not printed IDs: checking a talk against its sources is the
+     commonest reason to look one up. One cell per source, because a talk can
+     have both and a curator wants to see which it has. #}
+  <td class="vid" onclick="event.stopPropagation()">
+    {% if s.video_id and s.url %}
+      <a href="{{ s.url }}" target="_blank" rel="noopener"
+         aria-label="Watch {{ s.display_title }} on YouTube">{{ s.video_id }} &#8599;</a>
+    {% else %}—{% endif %}
+  </td>
+  <td class="vid hs" onclick="event.stopPropagation()">
+    {% if s.web %}
+      <a href="{{ s.web }}" target="_blank" rel="noopener"
+         aria-label="{{ s.display_title }} on HeySummit">{{ s.sources.heysummit or 'HeySummit' }} &#8599;</a>
+    {% elif s.sources.heysummit %}{{ s.sources.heysummit }}
+    {% elif s.before_heysummit %}<span class="muted" data-tip="{{ BEFORE_HEYSUMMIT }}">before HeySummit</span>
+    {% else %}—{% endif %}
+  </td>
+  <td class="act" onclick="event.stopPropagation()">
+    {% if busy %}
+      <span class="muted">running…</span>
+    {% elif s.video_id and s.status in ['not_ingested', 'failed'] %}
+      {# Swaps the row for its live version, which arrives with the poller. #}
+      <button type="button" class="rowbtn"
+              hx-post="{{ base }}/ingest/{{ s.key | urlencode }}"
+              hx-target="closest tr" hx-swap="outerHTML"
+              hx-disabled-elt="this">Ingest</button>
+    {% elif s.status == 'ready_for_graph' %}
+      <button type="button" class="rowbtn"
+              hx-post="{{ base }}/graph/add" hx-target="#flash" hx-swap="innerHTML"
+              hx-disabled-elt="this" hx-on::after-request="refreshSheet()"
+              data-tip="{{ 'Rebuilds the graph so this talk becomes queryable' if KG_ENABLED else 'Graph writes are paused. Resume them under Advanced.' }}"
+              {{ 'disabled' if not KG_ENABLED }}>Add to graph</button>
+    {% endif %}
+  </td>
+</tr>

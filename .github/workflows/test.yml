@@ -1,0 +1,38 @@
+name: Test
+
+# Every pull request, and by hand. A push to main is tested by the deploy
+# workflow's own test job, which the deploy depends on. Not on every branch
+# push as well: a push to a branch with a PR open would run the suite twice.
+on:
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: test-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      # Exact pin on purpose: setup-uv stopped publishing major tags at v8,
+      # so `@v10` does not resolve. Bump it here and in deploy.yml together.
+      - uses: astral-sh/setup-uv@v10.1.0
+        with:
+          enable-cache: true
+          cache-dependency-glob: uv.lock
+
+      - name: Install Python
+        run: uv python install          # reads .python-version
+
+      - name: Install dependencies
+        run: uv sync --frozen
+
+      # No secrets: the network and LLM edges are doubled, and the generated
+      # BAML client is never imported — tests/integration replaces the client
+      # seam — so nothing here needs a key or a codegen step.
+      - name: Run tests
+        run: uv run pytest -q

@@ -1,0 +1,160 @@
+service: cdkg
+image: <%= ENV.fetch('KAMAL_REGISTRY_USERNAME') %>/cdkg
+
+servers:
+  web:
+    hosts:
+      - <%= ENV.fetch('SERVER_IP') %>
+  # The admin panel: separate role, separate container, separate blast radius.
+  # A fault here cannot take down the public RAG app.
+  #
+  # Mounted under a path on the main domain rather than its own subdomain, so it
+  # needs no second DNS record and no second certificate. kamal-proxy routes the
+  # most specific path first, so /ingestion/* reaches this role and everything
+  # else still reaches `web`.
+  #
+  # The prefix is deliberately NOT stripped, and ROOT_PATH tells the app the same
+  # thing. Starlette strips a matching root_path itself before routing, and it is
+  # the only one of the two that also does so for mounts: with the proxy stripping
+  # instead, /ingestion/static/app.css arrived as /static/app.css and 404'd, and
+  # the panel rendered with no stylesheet at all.
+  ingest:
+    hosts:
+      - <%= ENV.fetch('SERVER_IP') %>
+    proxy:
+      host: <%= ENV.fetch('CDKG_DOMAIN') %>
+      path_prefix: /ingestion
+      strip_path_prefix: false
+      app_port: 8503
+      # Not `ssl: true`: only one role may hold the certificate for a host, and
+      # that is `web`, which owns the domain. kamal-proxy terminates TLS once and
+      # then routes by path, so this role is reached over the same HTTPS
+      # connection without a certificate of its own.
+      ssl: false
+      healthcheck:
+        path: /health
+    env:
+      clear:
+        MODE: ingest
+        SERVICE_PORT: "8503"
+        ROOT_PATH: /ingestion
+        REPO_ROOT: /repo
+        # The repository the working copy is cloned from and publishes talks to.
+        # The GitHub App must be installed on it.
+        GITHUB_REPO: Connected-Data/cdkg-challenge
+        # Data paths point into the git working copy, not the baked-in image.
+        TRANSCRIPTS_DIR: /repo/Transcripts
+        KUZU_DIR: /repo/src/kuzu
+        DATA_DIR: /repo/src/kuzu/data
+        ENTITIES_JSON: /repo/src/kuzu/entities.json
+        # The pipeline scripts run from the image, which is the code this
+        # deploy built. The clone is made once and never pulled, so running
+        # them from /repo meant a fix to src/kuzu never reached production.
+        PIPELINE_SCRIPTS_DIR: /app
+        DB_PATH: /data/cdl_db.kuzu
+        STATE_DB_PATH: /data/ingest_state.db
+        # The system runs itself: a newly published talk is detected, ingested
+        # and written into the graph without being asked. All three are pause
+        # valves in the panel's Advanced section, in the order the work happens —
+        # read the channel, ingest what is found, write it to the graph — and a
+        # restart returns to the value set here.
+        #
+        # The scheduler is started either way and started paused when this is
+        # false, so the panel's switch can turn it back on without a redeploy.
+        SCHEDULER_ENABLED: "true"
+        AUTO_INGEST_NEW: "true"
+        HEYSUMMIT_SYNC_ENABLED: "true"
+        KG_ENABLED: "true"
+        # Writes outside this machine, so it is not a click — flip it here,
+        # deliberately. On: each ingested talk becomes one commit on the
+        # ingest/auto branch behind one pull request, authenticated as the
+        # GitHub App below. Off: the clone keeps the work and a re-run of the
+        # talk publishes it later.
+        GIT_PUSH_ENABLED: "true"
+      secret:
+        - GOOGLE_API_KEY
+        - HEYSUMMIT_API_TOKEN
+        # The panel spends money and rewrites the graph, so it is never served
+        # open: `require_admin` falls through to "anonymous" when ADMIN_PASSWORD
+        # is empty. Listing it here is what makes that impossible — Kamal refuses
+        # to deploy at all when the secret is missing, which is the behaviour we
+        # want, not something to work around by passing a blank value.
+        - ADMIN_USER
+        - ADMIN_PASSWORD
+        # The caption fallback for when YouTube refuses yt-dlp from this
+        # address. Empty is allowed: the panel then says Supadata is not
+        # configured and a refused download can only be completed by upload.
+        # It does not block the deploy.
+        - SUPADATA_API_KEY
+        # The GitHub App that publishes. Empty values are allowed so a deploy
+        # is never blocked by them: the panel's Advanced section says publishing
+        # cannot work, and runs fail at their last stage, until they are set.
+        - GITHUB_APP_ID
+        - GITHUB_APP_PRIVATE_KEY
+    # A role takes no `volumes:` key — Kamal validates it away, which is why this
+    # role had never survived `kamal config`. Volumes are either global or passed
+    # as docker run options. /data is global below and already reaches this role;
+    # only the git working copy is specific to it, and the web app has no business
+    # mounting that.
+    options:
+      volume: "cdkg_repo:/repo"
+
+proxy:
+  host: <%= ENV.fetch('CDKG_DOMAIN') %>
+  app_port: 8501
+  ssl: true
+
+registry:
+  username:
+    - KAMAL_REGISTRY_USERNAME
+  password:
+    - KAMAL_REGISTRY_PASSWORD
+
+env:
+  clear:
+    MODE: app
+    DB_PATH: /data/cdl_db.kuzu
+    # Where the "Talks for you" take-away QR code points a visitor's phone.
+    PUBLIC_APP_URL: https://<%= ENV.fetch('CDKG_DOMAIN') %>
+    BAML_GENERATE_ON_START: "1"
+  secret:
+    - GOOGLE_API_KEY
+
+volumes:
+  - "cdkg_data:/data"
+
+builder:
+  arch: amd64
+  dockerfile: src/kuzu/Dockerfile
+  context: .
+
+ssh:
+  user: <%= ENV.fetch('SSH_USER', 'root') %>
+  port: <%= ENV.fetch('SSH_PORT', '22') %>
+  keys:
+    - <%= ENV.fetch('SSH_KEY', '~/.ssh/id_ed25519') %>
+
+accessories:
+  explorer:
+    # The newest published Explorer image reads storage format 43, which is what
+    # the `ladybug` pin in pyproject.toml writes. Raise both together, never one.
+    image: ghcr.io/ladybugdb/explorer:0.19.1
+    host: <%= ENV.fetch('SERVER_IP') %>
+    # Behind kamal-proxy on its own subdomain, with its own certificate, rather
+    # than plain HTTP on a published port (it was reached at kuzu.eudaform.org:8000).
+    # The subdomain must resolve straight to the server, not through Cloudflare's
+    # proxy, for Let's Encrypt to issue. Kamal's deploy does not reboot
+    # accessories: after changing this block, run `kamal accessory reboot explorer`.
+    proxy:
+      host: <%= ENV.fetch('EXPLORER_DOMAIN', "explorer.#{ENV.fetch('CDKG_DOMAIN')}") %>
+      ssl: true
+      app_port: 8000
+      healthcheck:
+        # The Explorer has no /up; its front page answers when it is ready.
+        path: /
+    env:
+      clear:
+        MODE: READ_ONLY
+        LBUG_FILE: cdl_db.kuzu
+    volumes:
+      - "cdkg_data:/database"

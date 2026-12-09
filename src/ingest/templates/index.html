@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CDKG Ingestion</title>
+  <link rel="stylesheet" href="{{ base }}/static/app.css?v={{ asset_version() }}">
+  <script src="{{ base }}/static/htmx.min.js" defer></script>
+</head>
+<body>
+
+<header class="masthead">
+  <div class="wordmark">Connected Data <span>· Knowledge Graph ingestion</span></div>
+  <div class="spacer"></div>
+  <div class="meta" id="reconciled">
+    {{ total }} talks{% if offchannel %} · {{ offchannel }} on disk only{% endif %}
+  </div>
+  {# Everything an admin needs occasionally lives behind here: the pause valves,
+     the channel refresh, the graph rebuild, the backlog drain, and the on-disk
+     defects that are not channel videos at all. The front page is for the one
+     question that matters — is anything stuck? #}
+  <button type="button" class="linkbtn" hx-get="{{ base }}/advanced" hx-target="#drawer"
+          hx-swap="innerHTML" hx-include="[name=q], [name=all]"
+          data-tip="Automation settings, maintenance actions, and the transcripts
+                    on disk that no channel video accounts for.">Advanced</button>
+</header>
+
+{% include "partials/figures.html" %}
+<div id="section-note">{% include "partials/section_note.html" %}</div>
+
+<div class="controls">
+  <input class="search" type="search" name="q" placeholder="Search title, speaker, event…"
+         value="{{ query }}"
+         hx-get="{{ base }}/rows" hx-target="#sheet"
+         hx-trigger="input changed delay:250ms, search"
+         hx-include="[name=all]"
+         hx-vals='js:{lane: new URLSearchParams(location.search).get("lane") || "all"}'>
+  <label class="toggle" data-tip="Shorts and teasers, which are never ingested, and panels and workshops, which are not ingested automatically.">
+    <input type="checkbox" name="all" value="1" {{ 'checked' if show_all }}
+           hx-get="{{ base }}/rows" hx-target="#sheet" hx-include="[name=q]"
+           hx-vals='js:{lane: new URLSearchParams(location.search).get("lane") || "all"}'>
+    Show all videos
+  </label>
+  {% include "partials/shown.html" %}
+  <div class="spacer"></div>
+  <span id="busy" class="htmx-indicator muted">working…</span>
+  <span id="flash"></span>
+</div>
+
+<div id="inventory-strip">{% include "partials/inventory_strip.html" %}</div>
+
+{# Invisible either way: rows show a running talk's status in place. This is
+   the signal that a run started or ended. Renders nothing at all when idle, so
+   a quiet panel costs one tiny request. #}
+<div id="live" hx-get="{{ base }}/live" hx-trigger="load, every 2s" hx-swap="innerHTML"></div>
+
+<div class="sheet" id="sheet">
+  {% include "partials/rows.html" %}
+</div>
+
+<div id="drawer"></div>
+<div id="tip" role="tooltip" hidden></div>
+
+<script>
+  // Re-ask the server for the rows it would render now. Anything that changes
+  // what a row says without replacing the row itself (a channel refresh, a graph
+  // rebuild, resuming graph writes) calls this, or the sheet keeps showing what
+  // was true before. The search input carries the active filter, so triggering
+  // it re-runs exactly the query on screen.
+  function refreshSheet() {
+    htmx.trigger(document.querySelector('.search'), 'search');
+  }
+  // Flipping a setting under Advanced changes what the rows are allowed to do.
+  document.body.addEventListener('gate-changed', refreshSheet);
+
+  // A finished run rewrites the sheet behind it: the row's status, its tag count,
+  // and every figure in the strip. Nothing noticed before — the drawer polls
+  // itself, and a row only polls while it is the one running, so an ingestion
+  // started from the drawer left the whole list a run out of date until reload.
+  //
+  // The live signal is rendered only while work is in flight, so the swap
+  // that empties it is the moment the run ended.
+  (function () {
+    const live = document.getElementById('live');
+    let wasBusy = false;
+    document.body.addEventListener('htmx:afterSwap', e => {
+      if (e.target !== live) return;
+      const busy = live.children.length > 0;
+      if (wasBusy && !busy) refreshSheet();
+      wasBusy = busy;
+    });
+  })();
+
+  // The open talk lives in the address bar as an anchor — #t-07b04e2c, or
+  // #youtube:<id> for a video that is not a talk yet — so the URL can be sent
+  // to someone, or pasted into a bug report, and opens the same drawer. An
+  // anchor rather than a query parameter: the server never needs it, and the
+  // lane and search in the query string stay exactly as they were.
+  // replaceState, not a new history entry per talk, so Back still leaves the page.
+  (function () {
+    const drawer = document.getElementById('drawer');
+    const base = {{ base | tojson }};
+
+    function setAnchor(key) {
+      const url = location.pathname + location.search + (key ? '#' + encodeURIComponent(key).replace(/%3A/gi, ':') : '');
+      if (url !== location.pathname + location.search + location.hash) {
+        history.replaceState(history.state, '', url);
+      }
+    }
+    function anchorKey() {
+      return location.hash.length > 1 ? decodeURIComponent(location.hash.slice(1)) : '';
+    }
+    function openFromAnchor() {
+      const key = anchorKey();
+      const open = drawer.querySelector('.drawer[data-talk-key]');
+      if (!key || (open && open.dataset.talkKey === key)) return;
+      htmx.ajax('GET', base + '/video/' + encodeURIComponent(key), {target: drawer, swap: 'innerHTML'});
+    }
+    window.closeDrawer = function () {
+      drawer.innerHTML = '';
+      setAnchor('');
+    };
+
+    // Whatever lands in the drawer says what the URL should be: a talk sets
+    // its anchor, the Advanced panel clears it.
+    document.body.addEventListener('htmx:afterSwap', e => {
+      if (e.target !== drawer) return;
+      const talk = drawer.querySelector('.drawer[data-talk-key]');
+      setAnchor(talk ? talk.dataset.talkKey : '');
+    });
+    // A link pasted into this tab's address bar changes only the anchor.
+    window.addEventListener('hashchange', openFromAnchor);
+    document.addEventListener('DOMContentLoaded', openFromAnchor);
+  })();
+
+  document.body.addEventListener('click', e => {
+    if (e.target.closest('.scrim, .close')) closeDrawer();
+  });
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') closeDrawer();
+  });
+
+  // Tooltips. Delegated, so controls that arrive by htmx swap carry them too;
+  // positioned against the viewport, because the lane strip and the drawer
+  // both scroll and would otherwise clip the box.
+  (function () {
+    const tip = document.getElementById('tip');
+    let anchor = null, timer = null;
+
+    function hide() {
+      clearTimeout(timer);
+      anchor = null;
+      tip.classList.remove('on');
+      tip.hidden = true;
+    }
+
+    function show(el) {
+      const text = (el.dataset.tip || '').replace(/\s+/g, ' ').trim();
+      if (!text) return;
+      tip.textContent = text;
+      tip.hidden = false;
+      const box = el.getBoundingClientRect();
+      const gap = 8;
+      tip.style.left = Math.max(gap, Math.min(box.left,
+        window.innerWidth - tip.offsetWidth - gap)) + 'px';
+      // Below by default; above when there is no room, so nothing is cut off.
+      const below = box.bottom + gap;
+      tip.style.top = (below + tip.offsetHeight > window.innerHeight - gap
+        ? Math.max(gap, box.top - tip.offsetHeight - gap) : below) + 'px';
+      tip.classList.add('on');
+    }
+
+    function consider(el) {
+      if (el === anchor) return;
+      clearTimeout(timer);
+      anchor = el;
+      if (!el) { hide(); return; }
+      timer = setTimeout(() => show(el), 260);
+    }
+
+    document.body.addEventListener('mouseover',
+      e => consider(e.target.closest('[data-tip]')));
+    document.body.addEventListener('focusin',
+      e => consider(e.target.closest('[data-tip]')));
+    document.body.addEventListener('focusout', hide);
+    // A click means the admin has decided; a lingering explanation is in the way.
+    document.body.addEventListener('click', hide);
+    window.addEventListener('scroll', hide, true);
+  })();
+</script>
+
+</body>
+</html>

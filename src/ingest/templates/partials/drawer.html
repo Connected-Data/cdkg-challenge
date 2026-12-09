@@ -1,0 +1,14 @@
+{# The drawer shell. Rendered once, when the drawer opens.
+
+   The scrim and the aside carry the open animation, so they must survive every
+   subsequent refresh: re-rendering them while a run advances replayed the fade
+   and slide every two seconds, which read as a flicker and threw away the
+   scroll position. Only #drawer-body is ever swapped after this. #}
+<div class="scrim"></div>
+{# data-talk-key is what the address bar carries (#<key>), so the URL of an open
+   drawer opens the same talk for whoever it is sent to. #}
+<aside class="drawer" role="dialog" aria-label="Talk detail" data-talk-key="{{ s.key }}">
+  <div id="drawer-body">
+    {% include "partials/drawer_body.html" %}
+  </div>
+</aside>

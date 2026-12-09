@@ -1,0 +1,363 @@
+{# Everything an admin needs occasionally. Three sections, in the order they are
+   wanted: what the system does on its own, what to press when it needs a push,
+   and what is broken on disk.
+
+   Re-rendered whole by every toggle. A switch that replaces itself cannot run a
+   handler to update its neighbours, and the neighbours here describe what the
+   switch just changed. #}
+<button type="button" class="close" aria-label="Close">&times;</button>
+
+<div class="drawer-head">
+  <h2>Advanced</h2>
+  <p class="lede">Settings and maintenance. The panel runs without any of this;
+     everything here is for when it needs a push or something has gone wrong.</p>
+</div>
+
+<section>
+  <h3>Automation</h3>
+  <p class="note-body">These switches last until the service restarts, which then
+     returns to the configured environment variable. Flipping one here lets you
+     watch what happens without a redeploy.</p>
+
+  {# Indexed by name, never positionally: the third switch would otherwise draw
+     the second one's state. #}
+  {% for name, label in TOGGLEABLE.items() %}
+    {% set on = flags[name] %}
+    <div class="setting">
+      <span class="gate {{ 'is-open' if on }}"
+            hx-post="{{ base }}/flag/{{ name }}" hx-target="#drawer-body" hx-swap="innerHTML"
+            hx-vals='js:{lane: new URLSearchParams(location.search).get("lane") || "all",
+                         q: document.querySelector(".search").value,
+                         all: document.querySelector("[name=all]").checked ? 1 : 0}'
+            role="button" tabindex="0"
+            aria-label="{{ label }}: {{ 'on' if on else 'paused' }}. Click to {{ 'pause' if on else 'resume' }}.">
+        <i class="dot"></i><span>{{ 'On' if on else 'Paused' }}</span>
+      </span>
+      <div>
+        <div class="setting-label">{{ label }}</div>
+        <div class="setting-why">
+          {% if name == 'SCHEDULER_ENABLED' %}
+            {% if on %}The {{ YOUTUBE_CHANNEL_HANDLE }} channel is read on a
+              timer — the feed every {{ RSS_POLL_MINUTES }} min for new uploads,
+              the whole channel every {{ INVENTORY_REFRESH_HOURS }} h. Reading
+              costs nothing; what happens to what it finds is the switch below.
+            {% else %}Nothing is read on a timer, so the panel shows the channel
+              as it was at the last <strong>Refresh channel</strong>. Everything
+              is manual: a video published now will not appear until you press
+              it.{% endif %}
+          {% elif name == 'AUTO_INGEST_NEW' %}
+            {% if on %}A video published on the channel is ingested end-to-end
+              without being asked. Shorts, teasers and premieres that have not
+              aired are never ingested, whatever this says, and panels and
+              workshops wait for a curator. Covers new uploads
+              only; the existing backlog is drained below.
+            {% else %}Newly published videos are catalogued and listed as
+              <em>Not ingested</em>, but wait for a click.{% endif %}
+            Abstracts the HeySummit sync brings in are tagged the same way:
+            {% if on %}automatically, after the sync{% else %}only with the
+            button below{% endif %}.
+          {% elif name == 'HEYSUMMIT_SYNC_ENABLED' %}
+            {% if on %}Every {{ INVENTORY_REFRESH_HOURS }} h the HeySummit
+              catalogue is re-read: a talk not yet in the metadata CSV gets a
+              row of its own, blanks are filled, a channel video with the same
+              title is linked, and transcripts on disk are claimed by title. No
+              LLM calls, no YouTube.
+            {% else %}HeySummit is read only when <strong>Sync HeySummit</strong>
+              is pressed. A talk added to the programme waits for that.{% endif %}
+          {% else %}
+            {% if on %}Ingested talks are written into the knowledge graph
+              the public app queries. This is the normal state.
+            {% else %}Talks are downloaded, curated and tagged as normal, but the
+              step that writes them into the graph is held back — so nothing done
+              here can change what the public app answers. Pause this only while
+              a rebuild is misbehaving.{% endif %}
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  {% endfor %}
+
+  <dl class="facts">
+    <dt>Publish to GitHub</dt>
+    <dd>{{ 'Enabled' if GIT_PUSH_ENABLED else 'Disabled' }} —
+        set by <code>GIT_PUSH_ENABLED</code> in the deploy configuration.
+        It writes outside this machine, so it is not a click.
+        {% if GIT_PUSH_ENABLED %}<br>{% if publish.ok %}{{ publish.detail }}. Each ingested talk
+        is one commit — its transcript, metadata cache, CSV row and tags — behind one
+        pull request; a talk ingested while this was off is published by
+        <strong>Run the pipeline again</strong> in its drawer.{% else %}
+        <span class="err">{{ publish.detail }}.</span> Every run will fail at its last stage
+        until this is fixed.{% endif %}{% endif %}</dd>
+    <dt>Scheduler</dt>
+    {# What the jobs are doing, not what the switch above asked for. The two
+       agree in the served app, and the third branch is what it looks like when
+       they do not. #}
+    <dd>{% if polling %}Running — checking for new uploads every
+        {{ RSS_POLL_MINUTES }} min; re-reading the whole channel and HeySummit
+        every {{ INVENTORY_REFRESH_HOURS }} h.
+        {% elif SCHEDULER_ENABLED %}Switched on, but no jobs are running in this
+        process — nothing is being detected. Restarting the service starts them.
+        {% else %}Paused. Nothing is detected automatically; use
+        <strong>Refresh channel</strong> below.{% endif %}</dd>
+    <dt>Tagging model</dt>
+    <dd>{% if model %}<code>{{ model }}</code>, pinned in
+        <code>baml_src/clients.baml</code>.{% else %}Not resolvable from
+        <code>clients.baml</code>.{% endif %}</dd>
+    <dt>API key</dt>
+    {# The tail only. Enough to tell the org's key from a personal one that
+       was never meant to be billed; not enough to reconstruct either. #}
+    <dd>{% if api_key_hint %}<code>{{ api_key_hint }}</code> — <code>GOOGLE_API_KEY</code>
+        as this process sees it; every LLM call, tags and speaker recovery alike,
+        bills to it.{% else %}<span class="bad">Not set.</span> Tag extraction
+        will fail on the first call.{% endif %}</dd>
+    <dt>Captions</dt>
+    {# The order tried, and whether the paid-for rung exists. yt-dlp is free and
+       first; Supadata is the way past YouTube's bot check on this server's
+       address; a curator's upload is always last and never refused. #}
+    <dd>yt-dlp first, from this server.
+        {% if supadata_key_hint %}When YouTube refuses it, Supadata
+          (<code>{{ supadata_key_hint }}</code>, <code>SUPADATA_API_KEY</code>):
+          1 credit per talk, 100 a month on the free plan, native captions only —
+          it never generates a transcript.
+        {% else %}<span class="bad">Supadata not configured</span> — set
+          <code>SUPADATA_API_KEY</code> in the deploy configuration; until then a
+          download YouTube refuses can only be completed by uploading the
+          captions.{% endif %}
+        A curator's upload is always the last resort.</dd>
+    {% if last_rebuild %}
+      <dt>Last graph rebuild</dt>
+      <dd class="{{ '' if last_rebuild.ok else 'bad' }}">{{ last_rebuild.message }}
+          {% if last_rebuild.at %}<span class="muted">· {{ last_rebuild.at }}</span>{% endif %}</dd>
+    {% endif %}
+  </dl>
+</section>
+
+<section>
+  <h3>Maintenance</h3>
+  <div class="actions">
+    <button type="button" class="btn" hx-post="{{ base }}/refresh" hx-target="#adv-flash"
+            hx-indicator="#adv-busy" hx-disabled-elt="this"
+            hx-on::after-request="refreshSheet()"
+            data-tip="Re-reads the list of videos on the @ConnectedData channel and
+                      caches it. Titles and lengths only — no videos, no transcripts,
+                      no LLM calls, nothing written to the graph.">Refresh channel</button>
+    <button type="button" class="btn" hx-post="{{ base }}/rebuild" hx-target="#adv-flash"
+            hx-indicator="#adv-busy" hx-disabled-elt="this"
+            hx-on::after-request="refreshSheet()"
+            data-tip="Rebuilds the graph from the metadata CSV and the tags already on
+                      disk, and swaps it in only if the new one is sound. No YouTube and
+                      no tagging. Talks whose text changed since the last rebuild are
+                      embedded first (usually none; a fraction of a cent each). The app
+                      keeps serving the old graph until the swap.">Rebuild graph</button>
+    <button type="button" class="btn" hx-post="{{ base }}/heysummit" hx-target="#adv-flash"
+            hx-indicator="#adv-busy" hx-disabled-elt="this"
+            hx-on::after-request="refreshSheet()"
+            data-tip="Re-reads the Connected Data talks on HeySummit. Every talk not
+                      yet in the metadata CSV gets a row of its own — with its
+                      speaker, event, date and abstract, and no video until one is
+                      released — blanks on existing rows are filled, a channel video
+                      carrying the same title is linked, and transcripts on disk are
+                      claimed by title. Never overwrites a value. No LLM calls.">Sync HeySummit</button>
+    <button type="button" class="btn" hx-post="{{ base }}/gemini/check" hx-target="#adv-flash"
+            hx-indicator="#adv-busy" hx-disabled-elt="this"
+            data-tip="Sends three tiny requests to the tagging model, one after another and
+                      without retries, and says what each got back and how long it took.
+                      Use it before Ingest again after a failed tag extraction. Costs a
+                      fraction of a cent.">Test Gemini</button>
+    <span id="adv-busy" class="htmx-indicator muted">working…</span>
+    <span id="adv-flash"></span>
+  </div>
+
+  <div class="snapshots-block">
+    <div class="actions">
+      <button type="button" class="btn" hx-post="{{ base }}/snapshots" hx-target="#snapshots"
+              hx-swap="innerHTML" hx-indicator="#snap-busy" hx-disabled-elt="this"
+              data-tip="Exports every node and relationship table of the live graph to
+                        CSV — the same files as cdl_db/ in the repository — zipped with a
+                        manifest of the graph version it came from. Take one before and
+                        one after an ingestion to see exactly what changed. No YouTube,
+                        no LLM calls.">Snapshot the graph</button>
+      <span id="snap-busy" class="htmx-indicator muted">exporting…</span>
+    </div>
+    <div id="snapshots" hx-get="{{ base }}/snapshots" hx-trigger="load" hx-swap="innerHTML">
+      <p class="note-body muted">Reading snapshots…</p>
+    </div>
+  </div>
+
+  <div class="questions-block">
+    <p class="note-body">
+      {% if questions_asked %}
+      <a class="dl" href="{{ base }}/questions.jsonl">Download the chat questions ({{ questions_asked }})</a>
+      — every question asked in "Ask the graph", with its answer and Cypher. Nothing about who asked.
+      {% else %}
+      No questions asked in "Ask the graph" yet.
+      {% endif %}
+    </p>
+  </div>
+
+  <div class="drain">
+    <button type="button" class="btn is-spendy" hx-post="{{ base }}/backlog/ingest"
+            hx-target="#adv-flash" hx-indicator="#adv-busy" hx-disabled-elt="this"
+            hx-on::after-request="refreshSheet()"
+            {{ 'disabled' if not backlog }}>
+      Ingest the backlog ({{ backlog | length }})
+    </button>
+    <p class="note-body">
+      {% if backlog %}
+        Downloads captions for {{ backlog | length }} videos and runs tag
+        extraction on each — <strong>{{ backlog | length }} LLM calls</strong>,
+        billed to <code>GOOGLE_API_KEY</code>. Runs one at a time in the
+        background; the graph rebuilds once at the end rather than after every
+        video. Safe to leave: anything already downloaded or tagged is skipped.
+        {% if supadata_key_hint %}On a server YouTube refuses, each caption
+        download here is also <strong>one Supadata credit</strong>, and the free
+        plan has 100 a month.{% endif %}
+      {% else %}
+        Nothing waiting. Every video on the channel has been ingested.
+      {% endif %}
+      {% if queue_depth %}<br><strong>{{ queue_depth }} already queued.</strong>{% endif %}
+    </p>
+  </div>
+
+  <div class="drain">
+    <button type="button" class="btn is-spendy" hx-post="{{ base }}/abstracts/tag"
+            hx-target="#abstracts-flash" hx-disabled-elt="this"
+            {{ 'disabled' if not abstracts_pending or abstracts.running }}>
+      Tag abstracts ({{ abstracts_pending }})
+    </button>
+    <span id="abstracts-flash"></span>
+    <p class="note-body">
+      {% if abstracts.running %}
+        <strong>Tagging abstracts now.</strong>
+      {% elif abstracts_pending %}
+        Abstracts not yet tagged. A talk with no transcript has no other tags, so
+        nothing that matches on tags can find it. Runs tag extraction on each abstract,
+        <strong>{{ abstracts_pending }} LLM calls</strong>, billed to
+        <code>GOOGLE_API_KEY</code>, in the background; the graph rebuilds at the end.
+        A talk keeps these beside its transcript's tags when its recording arrives.
+      {% else %}
+        Nothing waiting. Every abstract is tagged.
+      {% endif %}
+      {% if abstracts.last %}<br>Last run: {{ abstracts.last.tagged | length }} tagged,
+        {{ abstracts.last.failed | length }} failed{% if abstracts.last.input_tokens %},
+        {{ abstracts.last.input_tokens }} input / {{ abstracts.last.output_tokens }} output
+        tokens{% endif %}.{% endif %}
+    </p>
+  </div>
+</section>
+
+<section>
+  <h3>Data health</h3>
+  <p class="note-body">Transcripts on disk that no video on the channel accounts
+     for, and videos that reached the graph without belonging there. Neither is
+     visible from the main list — but each one is a real defect in the graph.</p>
+
+  {% if ingested_shorts %}
+    <details open>
+      <summary><strong>{{ ingested_shorts | length }}</strong> Shorts that were ingested</summary>
+      <p class="note-body">Shorts and teasers are never ingested, but the filter
+         reads a running time — and the feed that detects a new upload does not
+         carry one, so a few got through before their length was known. Each of
+         these is a Talk node built from a trailer: a couple of minutes of
+         captions, tagged as if it were a talk, answering questions in the public
+         app. Removing the row from the metadata CSV is a repository change, not
+         a panel action — the file is append-only here on purpose.</p>
+      <ul class="strand">
+        {% for s in ingested_shorts %}
+          <li hx-get="{{ base }}/video/{{ s.key | urlencode }}"
+              hx-target="#drawer" hx-swap="innerHTML">
+            <span class="t">{{ s.display_title }}</span>
+            <span class="muted">{{ s.duration | duration }}{% if s.in_graph %} · in graph{% endif %}</span>
+          </li>
+        {% endfor %}
+      </ul>
+    </details>
+  {% endif %}
+
+  {% if heysummit_candidates %}
+    <details open>
+      <summary><strong>{{ heysummit_candidates | length }}</strong> HeySummit talks that may already be a row</summary>
+      <p class="note-body">The title resembles a row's but does not match it, or
+         the speakers disagree. Seeding one would risk a second row for the same
+         talk in an append-only file, so these wait for a person: fix the row's
+         title or speaker and sync again, or leave the two apart if they really
+         are two talks.</p>
+      <ul class="strand">
+        {% for ours, theirs in heysummit_candidates %}
+          <li><span class="t">{{ ours }}</span><span class="muted">≈ {{ theirs }}</span></li>
+        {% endfor %}
+      </ul>
+    </details>
+  {% endif %}
+
+  {% if video_candidates %}
+    <details open>
+      <summary><strong>{{ video_candidates | length }}</strong> possibly the same talk: a HeySummit row and a channel video</summary>
+      <p class="note-body">Alike, but not enough to join on their own — the
+         titles differ, or two videos are equally alike. Open one and press
+         <em>Link them</em> if they are one talk; leave them apart if not.</p>
+      <ul class="strand">
+        {% for c in video_candidates %}
+          <li hx-get="{{ base }}/video/{{ c.talk_id | urlencode }}" hx-target="#drawer"
+              hx-swap="innerHTML" role="button" tabindex="0">
+            <span class="t">{{ c.title }}</span><span class="muted">≈ {{ c.video_title }} · {{ c.evidence }}</span></li>
+        {% endfor %}
+      </ul>
+    </details>
+  {% endif %}
+
+  {% if not orphans and not junk and not stranded and not ingested_shorts %}
+    <p class="ok-line">Nothing stranded. Every transcript on disk belongs to a
+       video on the channel.</p>
+  {% endif %}
+
+  {% if orphans %}
+    <details open>
+      <summary><strong>{{ orphans | length }}</strong> orphaned transcripts</summary>
+      <p class="note-body">Tags were extracted and paid for, but no metadata row
+         exists for them to attach to, so <code>03_content_graph.py</code>
+         discards them on every run. Adding a row to the metadata CSV brings each
+         talk in without re-running the LLM.</p>
+      <ul class="strand">
+        {% for s in orphans %}
+          <li hx-get="{{ base }}/video/{{ s.key | urlencode }}"
+              hx-target="#drawer" hx-swap="innerHTML">
+            <span class="t">{{ s.display_title }}</span>
+            <span class="muted">{{ s.tag_count }} tags</span>
+          </li>
+        {% endfor %}
+      </ul>
+    </details>
+  {% endif %}
+
+  {% if junk %}
+    <details>
+      <summary><strong>{{ junk | length }}</strong> unusable files</summary>
+      <p class="note-body">Transcripts named after a bare YouTube ID rather than a
+         title — untitled, and often duplicates of a talk that is already in. They
+         cost an LLM call on every full pipeline run and are then discarded.
+         Renaming or deleting them is a repository change, not a panel action.</p>
+      <ul class="strand">
+        {% for s in junk %}<li><code>{{ s.stem }}</code></li>{% endfor %}
+      </ul>
+    </details>
+  {% endif %}
+
+  {% if stranded %}
+    <details>
+      <summary><strong>{{ stranded | length }}</strong> files on disk only</summary>
+      <p class="note-body">A transcript or extracted text that is neither a
+         channel video nor a metadata row — older material, or a video since
+         made private.</p>
+      <ul class="strand">
+        {% for s in stranded %}
+          <li hx-get="{{ base }}/video/{{ s.key | urlencode }}"
+              hx-target="#drawer" hx-swap="innerHTML">
+            <span class="t">{{ s.display_title }}</span>
+            <span class="muted">{{ LANE_LABELS[s.lane] }}</span>
+          </li>
+        {% endfor %}
+      </ul>
+    </details>
+  {% endif %}
+</section>

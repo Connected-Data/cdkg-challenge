@@ -1,10 +1,14 @@
 services:
   explorer:
-    image: kuzudb/explorer:0.11.1
-    environment:
-      - MODE=READ_ONLY
-      - KUZU_FILE=cdl_db.kuzu
+    # Pinned to the newest published image, which reads storage format 43 and so
+    # matches the `ladybug` pin in pyproject.toml. Raise both together.
+    image: ghcr.io/ladybugdb/explorer:0.19.1
     ports:
-      - 8000:8000
+      - "8000:8000"
+    environment:
+      MODE: READ_ONLY
+      LBUG_FILE: cdl_db.kuzu
     volumes:
-      - ./:/database
+      # The directory, not the file: a rebuild deletes and recreates
+      # cdl_db.kuzu, and a single-file mount stays on the deleted one.
+      - .:/database

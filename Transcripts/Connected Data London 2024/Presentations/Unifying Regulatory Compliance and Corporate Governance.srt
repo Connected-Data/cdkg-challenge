@@ -1,0 +1,2756 @@
+1
+00:00:05,200 --> 00:00:08,800
+Hi everyone. So,
+
+2
+00:00:06,800 --> 00:00:09,800
+just about still, I think, good morning.
+
+3
+00:00:08,800 --> 00:00:10,900
+Um,
+
+4
+00:00:09,800 --> 00:00:14,000
+as you heard in the introduction, my
+
+5
+00:00:10,900 --> 00:00:17,500
+name is Matt Adams. Um, I lead on
+
+6
+00:00:14,000 --> 00:00:19,900
+GenAI security capabilities for Citi.
+
+7
+00:00:17,500 --> 00:00:21,600
+Um, and I think
+
+8
+00:00:19,900 --> 00:00:23,800
+one of
+
+9
+00:00:21,600 --> 00:00:25,500
+one of the challenges of being
+
+10
+00:00:23,800 --> 00:00:26,700
+probably the world's most global bank is
+
+11
+00:00:25,500 --> 00:00:28,100
+that we're also the world's most
+
+12
+00:00:26,700 --> 00:00:29,500
+regulated bank across different
+
+13
+00:00:28,100 --> 00:00:32,200
+jurisdictions.
+
+14
+00:00:29,500 --> 00:00:34,600
+Um, and so we've been looking at ways of
+
+15
+00:00:32,200 --> 00:00:35,900
+how we can manage that regulatory
+
+16
+00:00:34,600 --> 00:00:38,300
+burden.
+
+17
+00:00:35,900 --> 00:00:40,500
+And I think personally that graph
+
+18
+00:00:38,300 --> 00:00:42,300
+databases offer a really compelling
+
+19
+00:00:40,500 --> 00:00:44,900
+solution to some of the challenges in
+
+20
+00:00:42,300 --> 00:00:47,100
+this space. It's a big topic which
+
+21
+00:00:44,900 --> 00:00:50,700
+justifies possibly the biggest title
+
+22
+00:00:47,100 --> 00:00:53,000
+I've ever put on a set of slides. Um,
+
+23
+00:00:50,700 --> 00:00:55,600
+but really it's getting to that nexus of
+
+24
+00:00:53,000 --> 00:00:57,700
+cyber security, AI, policies and
+
+25
+00:00:55,600 --> 00:00:58,700
+regulations.
+
+26
+00:00:57,700 --> 00:01:00,500
+So the challenge we're going to talk
+
+27
+00:00:58,700 --> 00:01:03,300
+about today, um, and it's not the only
+
+28
+00:01:00,500 --> 00:01:04,699
+challenge that organizations face, but
+
+29
+00:01:03,300 --> 00:01:07,300
+the challenge for the purpose of this
+
+30
+00:01:04,699 --> 00:01:10,000
+talk is bringing together
+
+31
+00:01:07,300 --> 00:01:12,900
+emerging regulations, sometimes rapidly
+
+32
+00:01:10,000 --> 00:01:14,000
+changing regulations from bodies like
+
+33
+00:01:12,900 --> 00:01:16,900
+the EU
+
+34
+00:01:14,000 --> 00:01:19,300
+and also states
+
+35
+00:01:16,900 --> 00:01:20,800
+with cyber security compliance because
+
+36
+00:01:19,300 --> 00:01:23,600
+we know that we still need to be
+
+37
+00:01:20,800 --> 00:01:26,900
+compliant and secure to tried and tested
+
+38
+00:01:23,600 --> 00:01:29,300
+standards like ISO 27001 and the NIST
+
+39
+00:01:26,900 --> 00:01:30,500
+800 series.
+
+40
+00:01:29,300 --> 00:01:31,900
+And then we need to tie that all in with
+
+41
+00:01:30,500 --> 00:01:34,200
+our corporate policies. And the key
+
+42
+00:01:31,900 --> 00:01:36,500
+thing is that to be effective, those
+
+43
+00:01:34,200 --> 00:01:39,100
+policies need to align with both the
+
+44
+00:01:36,500 --> 00:01:41,600
+regulatory demands that we have and the
+
+45
+00:01:39,100 --> 00:01:45,000
+strategic objectives of our organization
+
+46
+00:01:41,600 --> 00:01:45,000
+and our clients and our customers.
+
+47
+00:01:48,400 --> 00:01:53,800
+So the objective today is to then
+
+48
+00:01:51,000 --> 00:01:56,100
+present a concept for a unified
+
+49
+00:01:53,800 --> 00:01:57,200
+graph-based solution that aligns to
+
+50
+00:01:56,100 --> 00:01:58,700
+these
+
+51
+00:01:57,200 --> 00:02:00,700
+and bridges these
+
+52
+00:01:58,700 --> 00:02:02,592
+interconnected domains.
+
+53
+00:02:00,700 --> 00:02:05,192
+And what I to do and the reason for the
+
+54
+00:02:02,592 --> 00:02:07,292
+delay is to run a couple of live demos
+
+55
+00:02:05,192 --> 00:02:08,692
+and with some tools that you can try out
+
+56
+00:02:07,292 --> 00:02:10,592
+um when you're in the office or back at
+
+57
+00:02:08,692 --> 00:02:12,592
+home. Um and so we'll have a couple of
+
+58
+00:02:10,592 --> 00:02:14,892
+practical demonstrations uh to show you
+
+59
+00:02:12,592 --> 00:02:14,892
+as well.
+
+60
+00:02:17,992 --> 00:02:22,392
+So look looking at like the three
+
+61
+00:02:20,392 --> 00:02:23,992
+interconnected domains that I mentioned
+
+62
+00:02:22,392 --> 00:02:25,392
+at the start of the talk,
+
+63
+00:02:23,992 --> 00:02:27,092
+um
+
+64
+00:02:25,392 --> 00:02:29,992
+we've got AI regulations, cyber
+
+65
+00:02:27,092 --> 00:02:31,792
+security, corporate policies. And and
+
+66
+00:02:29,992 --> 00:02:33,992
+these are all really deeply
+
+67
+00:02:31,792 --> 00:02:35,492
+interconnected uh certainly in my world
+
+68
+00:02:33,992 --> 00:02:39,092
+at least.
+
+69
+00:02:35,492 --> 00:02:40,392
+And AI systems require robust security
+
+70
+00:02:39,092 --> 00:02:41,892
+controls. I think we're learning a lot
+
+71
+00:02:40,392 --> 00:02:43,792
+about that as we take different
+
+72
+00:02:41,892 --> 00:02:45,292
+solutions into production. There are new
+
+73
+00:02:43,792 --> 00:02:47,092
+types of attacks, but there are also
+
+74
+00:02:45,292 --> 00:02:48,992
+lots of existing attacks that work
+
+75
+00:02:47,092 --> 00:02:51,292
+against AI systems.
+
+76
+00:02:48,992 --> 00:02:54,292
+And we're seeing a huge amount of
+
+77
+00:02:51,292 --> 00:02:56,292
+interest from regulators to understand
+
+78
+00:02:54,292 --> 00:02:57,292
+how we are addressing those challenges
+
+79
+00:02:56,292 --> 00:02:58,992
+and we need to be able to clearly
+
+80
+00:02:57,292 --> 00:03:00,792
+articulate how we're meeting those
+
+81
+00:02:58,992 --> 00:03:03,792
+challenges in a way that's that's
+
+82
+00:03:00,792 --> 00:03:03,792
+readily understandable.
+
+83
+00:03:03,892 --> 00:03:08,192
+We also need to think about how we
+
+84
+00:03:05,492 --> 00:03:10,492
+operationalize the external requirements
+
+85
+00:03:08,192 --> 00:03:12,392
+that regulators are putting on us. Um
+
+86
+00:03:10,492 --> 00:03:13,992
+and so we do that and most organizations
+
+87
+00:03:12,392 --> 00:03:15,692
+do this through
+
+88
+00:03:13,992 --> 00:03:19,092
+defining policies that can then be
+
+89
+00:03:15,692 --> 00:03:22,492
+understood by uh the organizations and
+
+90
+00:03:19,092 --> 00:03:22,492
+colleagues within that organization.
+
+91
+00:03:24,092 --> 00:03:26,292
+There are there are some shared
+
+92
+00:03:24,992 --> 00:03:27,892
+challenges that come through trying to
+
+93
+00:03:26,292 --> 00:03:30,392
+implement uh
+
+94
+00:03:27,892 --> 00:03:32,192
+these three interconnected domains. And
+
+95
+00:03:30,392 --> 00:03:34,692
+so traditionally we've had more siloed
+
+96
+00:03:32,192 --> 00:03:37,892
+approaches to addressing these. Um each
+
+97
+00:03:34,692 --> 00:03:40,492
+domain often operates independently. Um
+
+98
+00:03:37,892 --> 00:03:42,192
+we have for example uh you might have a
+
+99
+00:03:40,492 --> 00:03:44,992
+model risk management team that's more
+
+100
+00:03:42,192 --> 00:03:46,792
+focused on traditional AI and ML,
+
+101
+00:03:44,992 --> 00:03:48,492
+fairness, bias. Then you've got a cyber
+
+102
+00:03:46,792 --> 00:03:49,992
+security team that are interested in the
+
+103
+00:03:48,492 --> 00:03:52,592
+more up and coming things like prompt
+
+104
+00:03:49,992 --> 00:03:54,292
+injection. And you've got maybe a GRC
+
+105
+00:03:52,592 --> 00:03:56,892
+team that's entirely separate to either
+
+106
+00:03:54,292 --> 00:03:58,092
+of those domains and it goes on. It goes
+
+107
+00:03:56,892 --> 00:03:59,892
+on.
+
+108
+00:03:58,092 --> 00:04:01,892
+Um we're also seeing a lot of data
+
+109
+00:03:59,892 --> 00:04:03,794
+complexity
+
+110
+00:04:01,892 --> 00:04:05,494
+and you particularly with things like
+
+111
+00:04:03,794 --> 00:04:07,194
+the new regulations that are coming out,
+
+112
+00:04:05,494 --> 00:04:08,294
+the EU AI Act that I'll go on to talk
+
+113
+00:04:07,194 --> 00:04:10,194
+about later,
+
+114
+00:04:08,294 --> 00:04:11,894
+that that is not a simple piece of
+
+115
+00:04:10,194 --> 00:04:14,194
+regulation to to understand,
+
+116
+00:04:11,894 --> 00:04:15,894
+particularly when you get into being uh
+
+117
+00:04:14,194 --> 00:04:19,194
+or having high risk
+
+118
+00:04:15,894 --> 00:04:20,994
+um use cases within that framework.
+
+119
+00:04:19,194 --> 00:04:22,894
+Um and we've also seen you know already
+
+120
+00:04:20,994 --> 00:04:24,494
+some some evolution in the standards and
+
+121
+00:04:22,894 --> 00:04:26,494
+where they're going. Um we like to try
+
+122
+00:04:24,494 --> 00:04:27,894
+and think ahead to where they might be.
+
+123
+00:04:26,494 --> 00:04:29,294
+Um and what we're seeing is that you
+
+124
+00:04:27,894 --> 00:04:31,494
+know as
+
+125
+00:04:29,294 --> 00:04:33,294
+new jurisdictions become uh or as
+
+126
+00:04:31,494 --> 00:04:34,994
+jurisdictions become more familiar with
+
+127
+00:04:33,294 --> 00:04:36,694
+the challenges, they want to introduce
+
+128
+00:04:34,994 --> 00:04:39,294
+their own regulations. So you've seen
+
+129
+00:04:36,694 --> 00:04:42,194
+different regs appear in um you know in
+
+130
+00:04:39,294 --> 00:04:44,294
+Asia. It looks like the US government
+
+131
+00:04:42,194 --> 00:04:45,994
+will probably devolve a lot of the AI
+
+132
+00:04:44,294 --> 00:04:47,794
+regulation down to the state level,
+
+133
+00:04:45,994 --> 00:04:51,494
+which is uh will present a number of
+
+134
+00:04:47,794 --> 00:04:53,594
+challenges. Um California had a go at uh
+
+135
+00:04:51,494 --> 00:04:56,394
+releasing some regulations recently and
+
+136
+00:04:53,594 --> 00:04:58,494
+it got to the governor who vetoed it.
+
+137
+00:04:56,394 --> 00:05:00,794
+Um but that would have been very
+
+138
+00:04:58,494 --> 00:05:03,094
+um interesting as a piece of um
+
+139
+00:05:00,794 --> 00:05:04,694
+regulation because that was taking a
+
+140
+00:05:03,094 --> 00:05:06,894
+fundamentally different approach to what
+
+141
+00:05:04,694 --> 00:05:09,294
+the EU was doing and other jurisdictions
+
+142
+00:05:06,894 --> 00:05:12,294
+doing where um the California bill was
+
+143
+00:05:09,294 --> 00:05:14,894
+trying to make the model providers
+
+144
+00:05:12,294 --> 00:05:16,794
+responsible for the actions taken with
+
+145
+00:05:14,894 --> 00:05:18,994
+their models. So it's a bit like making
+
+146
+00:05:16,794 --> 00:05:21,194
+Michael Dell responsible for every Dell
+
+147
+00:05:18,994 --> 00:05:21,894
+laptop that's used in a hacking attack.
+
+148
+00:05:21,194 --> 00:05:23,694
+Um
+
+149
+00:05:21,894 --> 00:05:25,394
+it's very different as I said to to the
+
+150
+00:05:23,694 --> 00:05:27,994
+way that EU and other bodies are
+
+151
+00:05:25,394 --> 00:05:28,794
+thinking about it.
+
+152
+00:05:27,994 --> 00:05:30,494
+Um
+
+153
+00:05:28,794 --> 00:05:31,894
+and so what we're trying to do is think
+
+154
+00:05:30,494 --> 00:05:34,094
+about what I'm trying to do is think
+
+155
+00:05:31,894 --> 00:05:36,894
+about how we can bring these three
+
+156
+00:05:34,094 --> 00:05:38,194
+interconnected domains closer together.
+
+157
+00:05:36,894 --> 00:05:39,794
+Um and
+
+158
+00:05:38,194 --> 00:05:41,794
+you know by using graphs, I think it
+
+159
+00:05:39,794 --> 00:05:44,894
+gives us the opportunity to be able to
+
+160
+00:05:41,794 --> 00:05:46,794
+navigate the complexity um
+
+161
+00:05:44,894 --> 00:05:49,394
+uh a lot more effectively.
+
+162
+00:05:46,794 --> 00:05:51,294
+And we can also then look at things like
+
+163
+00:05:49,394 --> 00:05:53,894
+improving our ability to identify
+
+164
+00:05:51,294 --> 00:05:55,294
+conflicts between regulations or
+
+165
+00:05:53,894 --> 00:05:57,294
+conflicts between our policies and
+
+166
+00:05:55,294 --> 00:05:58,994
+external standards.
+
+167
+00:05:57,294 --> 00:06:00,694
+Um and also to enhance our decision
+
+168
+00:05:58,994 --> 00:06:03,394
+making about where we want to go with
+
+169
+00:06:00,694 --> 00:06:05,094
+certain um techno technological or
+
+170
+00:06:03,394 --> 00:06:06,095
+strategic decisions
+
+171
+00:06:05,094 --> 00:06:09,295
+um by
+
+172
+00:06:06,095 --> 00:06:11,095
+by looking at for example if
+
+173
+00:06:09,295 --> 00:06:13,395
+an organization were to consider a high
+
+174
+00:06:11,095 --> 00:06:15,095
+risk use case under the EU AI Act how
+
+175
+00:06:13,395 --> 00:06:16,095
+many additional requirements might that
+
+176
+00:06:15,095 --> 00:06:19,695
+trigger
+
+177
+00:06:16,095 --> 00:06:19,695
+under that uh under that act?
+
+178
+00:06:22,395 --> 00:06:26,295
+So why graph databases? I'm sure this
+
+179
+00:06:24,095 --> 00:06:28,395
+will be familiar to to a lot of you um
+
+180
+00:06:26,295 --> 00:06:30,395
+but it bears repeating. Um so there are
+
+181
+00:06:28,395 --> 00:06:32,495
+a number of advantages over traditional
+
+182
+00:06:30,395 --> 00:06:34,695
+databases. They handle relationships
+
+183
+00:06:32,495 --> 00:06:36,595
+really well, they're flexible, and they
+
+184
+00:06:34,695 --> 00:06:37,595
+are massively scalable.
+
+185
+00:06:36,595 --> 00:06:39,195
+Um
+
+186
+00:06:37,595 --> 00:06:40,495
+and
+
+187
+00:06:39,195 --> 00:06:42,495
+this then brings in a number of
+
+188
+00:06:40,495 --> 00:06:44,095
+capabilities to the specific use case
+
+189
+00:06:42,495 --> 00:06:45,995
+that I'm interested in.
+
+190
+00:06:44,095 --> 00:06:48,495
+So they allow us to visualize and trace
+
+191
+00:06:45,995 --> 00:06:50,395
+the dependencies between requirements
+
+192
+00:06:48,495 --> 00:06:51,895
+and policies.
+
+193
+00:06:50,395 --> 00:06:54,395
+They help with the identification
+
+194
+00:06:51,895 --> 00:06:56,595
+identification of gaps and overlaps in
+
+195
+00:06:54,395 --> 00:06:58,595
+coverage that we might have. So you know
+
+196
+00:06:56,595 --> 00:07:00,495
+for example where we're seeing overlaps
+
+197
+00:06:58,595 --> 00:07:02,595
+in regulations that we could address
+
+198
+00:07:00,495 --> 00:07:03,795
+through a single set of controls or
+
+199
+00:07:02,595 --> 00:07:05,895
+perhaps where we've got multiple
+
+200
+00:07:03,795 --> 00:07:08,095
+controls in an organization all doing
+
+201
+00:07:05,895 --> 00:07:11,595
+the same thing um and then offering an
+
+202
+00:07:08,095 --> 00:07:12,795
+opportunity for simplification.
+
+203
+00:07:11,595 --> 00:07:14,895
+We can then map those threats and
+
+204
+00:07:12,795 --> 00:07:16,595
+controls to an organization systems to
+
+205
+00:07:14,895 --> 00:07:18,395
+understand which are the most critical
+
+206
+00:07:16,595 --> 00:07:21,395
+parts of our organization's
+
+207
+00:07:18,395 --> 00:07:23,295
+infrastructure and governance framework.
+
+208
+00:07:21,395 --> 00:07:24,895
+Um and then we can think about the gaps
+
+209
+00:07:23,295 --> 00:07:28,195
+between those internal policies and and
+
+210
+00:07:24,895 --> 00:07:28,195
+the external standards as well.
+
+211
+00:07:31,595 --> 00:07:35,995
+So how do you transform something like a
+
+212
+00:07:32,995 --> 00:07:38,095
+regulation into a graph structure um
+
+213
+00:07:35,995 --> 00:07:39,695
+without looking too crazy like our
+
+214
+00:07:38,095 --> 00:07:41,795
+friend on the right here?
+
+215
+00:07:39,695 --> 00:07:45,295
+Um so if you if you're approaching it I
+
+216
+00:07:41,795 --> 00:07:48,595
+think in a reasonably sensible manner um
+
+217
+00:07:45,295 --> 00:07:51,295
+you will look at some kind of um NLP
+
+218
+00:07:48,595 --> 00:07:52,595
+natural language processing technique
+
+219
+00:07:51,295 --> 00:07:54,495
+to
+
+220
+00:07:52,595 --> 00:07:57,095
+take the regulation
+
+221
+00:07:54,495 --> 00:07:59,195
+break it down into the the semantic
+
+222
+00:07:57,095 --> 00:08:01,395
+meaning really of of that regulation and
+
+223
+00:07:59,195 --> 00:08:04,095
+what it's trying to drive at
+
+224
+00:08:01,395 --> 00:08:05,995
+and identify the key elements within it.
+
+225
+00:08:04,095 --> 00:08:07,295
+Um so what are the key articles? What
+
+226
+00:08:05,995 --> 00:08:09,497
+are the requirements within those
+
+227
+00:08:07,295 --> 00:08:11,197
+articles? Um and what are the controls
+
+228
+00:08:09,497 --> 00:08:13,897
+that will flow from each of those
+
+229
+00:08:11,197 --> 00:08:13,897
+requirements.
+
+230
+00:08:14,197 --> 00:08:17,997
+Those should then, once you've got your
+
+231
+00:08:16,297 --> 00:08:21,797
+um your breakdown there, that should
+
+232
+00:08:17,997 --> 00:08:23,597
+drop out into a set of nodes um where
+
+233
+00:08:21,797 --> 00:08:25,597
+you're representing those articles,
+
+234
+00:08:23,597 --> 00:08:27,097
+requirements and controls, and a set of
+
+235
+00:08:25,597 --> 00:08:29,497
+edges which will then define the
+
+236
+00:08:27,097 --> 00:08:32,897
+relationships between those nodes um
+
+237
+00:08:29,497 --> 00:08:35,097
+such as requirement A mandates control B
+
+238
+00:08:32,897 --> 00:08:37,997
+or control mitigates you know
+
+239
+00:08:35,097 --> 00:08:37,997
+requirement C.
+
+240
+00:08:38,697 --> 00:08:41,797
+To do this um
+
+241
+00:08:40,397 --> 00:08:44,297
+there are some pretty tried and tested
+
+242
+00:08:41,797 --> 00:08:46,597
+tools um Python,
+
+243
+00:08:44,297 --> 00:08:47,697
+every data uh every data scientist
+
+244
+00:08:46,597 --> 00:08:48,697
+friend.
+
+245
+00:08:47,697 --> 00:08:50,997
+Um
+
+246
+00:08:48,697 --> 00:08:53,997
+I've used uh Y files for a couple of
+
+247
+00:08:50,997 --> 00:08:56,497
+demos. Um there's also Neo4j, other
+
+248
+00:08:53,997 --> 00:08:58,497
+sponsors are available um and we'll be
+
+249
+00:08:56,497 --> 00:09:00,497
+happy to talk to you I'm sure as well.
+
+250
+00:08:58,497 --> 00:09:01,997
+And you also need a a way to query those
+
+251
+00:09:00,497 --> 00:09:03,797
+graph structures as well. So something
+
+252
+00:09:01,997 --> 00:09:06,697
+like Cypher for example which I'm sure
+
+253
+00:09:03,797 --> 00:09:06,697
+many of you are familiar with.
+
+254
+00:09:06,797 --> 00:09:09,297
+There are some challenges with this
+
+255
+00:09:08,197 --> 00:09:10,897
+approach.
+
+256
+00:09:09,297 --> 00:09:13,097
+Um so if you're doing the natural
+
+257
+00:09:10,897 --> 00:09:14,697
+language processing at front,
+
+258
+00:09:13,097 --> 00:09:15,897
+then
+
+259
+00:09:14,697 --> 00:09:18,397
+you need to think about how much you
+
+260
+00:09:15,897 --> 00:09:20,597
+trust that NLP in the context of a
+
+261
+00:09:18,397 --> 00:09:22,497
+regulation because the consequences of
+
+262
+00:09:20,597 --> 00:09:24,797
+getting it wrong um if you don't
+
+263
+00:09:22,497 --> 00:09:27,297
+thoroughly check that work could be
+
+264
+00:09:24,797 --> 00:09:28,297
+severe, um large fines, people going to
+
+265
+00:09:27,297 --> 00:09:29,897
+jail.
+
+266
+00:09:28,297 --> 00:09:32,197
+And so you probably still want somebody
+
+267
+00:09:29,897 --> 00:09:34,897
+to review the outputs of any kind of
+
+268
+00:09:32,197 --> 00:09:37,697
+automation that you've done to ingest um
+
+269
+00:09:34,897 --> 00:09:39,697
+those requirements.
+
+270
+00:09:37,697 --> 00:09:42,497
+There's another one um that you know I
+
+271
+00:09:39,697 --> 00:09:44,497
+think organizations will uh if they go
+
+272
+00:09:42,497 --> 00:09:46,197
+down this route need to think about
+
+273
+00:09:44,497 --> 00:09:47,997
+which is how do you then maintain your
+
+274
+00:09:46,197 --> 00:09:49,497
+graphs over time?
+
+275
+00:09:47,997 --> 00:09:51,497
+What does the ingestion pipeline look
+
+276
+00:09:49,497 --> 00:09:53,697
+like? How would you compare over time to
+
+277
+00:09:51,497 --> 00:09:55,397
+make sure that um you know you're
+
+278
+00:09:53,697 --> 00:09:58,097
+picking up the changes in those
+
+279
+00:09:55,397 --> 00:09:58,097
+regulations?
+
+280
+00:10:02,697 --> 00:10:07,697
+So the so the challenges I talked about
+
+281
+00:10:04,797 --> 00:10:10,098
+spawns um this first project. As I
+
+282
+00:10:07,697 --> 00:10:12,898
+mentioned I'm at the intersection of AI
+
+283
+00:10:10,098 --> 00:10:14,398
+and cyber security a a heavily regulated
+
+284
+00:10:12,898 --> 00:10:16,398
+organization.
+
+285
+00:10:14,398 --> 00:10:18,398
+So I started thinking about how how I
+
+286
+00:10:16,398 --> 00:10:20,698
+could use a graph to map out some of
+
+287
+00:10:18,398 --> 00:10:23,998
+these relationships.
+
+288
+00:10:20,698 --> 00:10:26,398
+This one the EU AI Act requirements
+
+289
+00:10:23,998 --> 00:10:26,398
+graph.
+
+290
+00:10:26,698 --> 00:10:30,398
+This is an interactive graph
+
+291
+00:10:27,998 --> 00:10:34,398
+visualization and you can use the QR
+
+292
+00:10:30,398 --> 00:10:36,498
+code on the bottom right hand side and
+
+293
+00:10:34,398 --> 00:10:38,498
+that will take you to a Google Colab
+
+294
+00:10:36,498 --> 00:10:39,598
+notebook.
+
+295
+00:10:38,498 --> 00:10:40,998
+And you can play around with it. It's
+
+296
+00:10:39,598 --> 00:10:42,498
+all self-contained. It's all open
+
+297
+00:10:40,998 --> 00:10:44,998
+source.
+
+298
+00:10:42,498 --> 00:10:46,598
+And you can see how to go through the
+
+299
+00:10:44,998 --> 00:10:48,098
+process of
+
+300
+00:10:46,598 --> 00:10:50,198
+defining
+
+301
+00:10:48,098 --> 00:10:52,898
+that particular
+
+302
+00:10:50,198 --> 00:10:54,498
+set of requirements in a graph structure
+
+303
+00:10:52,898 --> 00:10:56,298
+and then what you can do in terms of
+
+304
+00:10:54,498 --> 00:10:57,798
+slicing and dicing that and analyzing
+
+305
+00:10:56,298 --> 00:10:59,598
+the requirements.
+
+306
+00:10:57,798 --> 00:11:02,598
+And I I think it's really compelling to
+
+307
+00:10:59,598 --> 00:11:06,398
+be able to communicate this in a visual
+
+308
+00:11:02,598 --> 00:11:07,598
+format and to do it interactively.
+
+309
+00:11:06,398 --> 00:11:08,798
+So you can click on the nodes, you can
+
+310
+00:11:07,598 --> 00:11:10,298
+view the details, you can see the
+
+311
+00:11:08,798 --> 00:11:12,298
+relationships.
+
+312
+00:11:10,298 --> 00:11:13,298
+You can also apply specific filters as
+
+313
+00:11:12,298 --> 00:11:15,498
+well.
+
+314
+00:11:13,298 --> 00:11:16,998
+So if you're looking for a particular
+
+315
+00:11:15,498 --> 00:11:18,898
+set of requirements or things that are
+
+316
+00:11:16,998 --> 00:11:20,898
+associated with an individual article
+
+317
+00:11:18,898 --> 00:11:24,498
+within that regulation, then you can
+
+318
+00:11:20,898 --> 00:11:24,498
+really drill in on those as well.
+
+319
+00:11:26,798 --> 00:11:31,398
+So the reason for all the AV challenges
+
+320
+00:11:31,032 --> 00:11:33,398
+>> [snorts]
+
+321
+00:11:31,398 --> 00:11:35,398
+>> And I'll say if anybody it might be hard
+
+322
+00:11:33,398 --> 00:11:37,298
+to see, so go ahead and if you want to
+
+323
+00:11:35,398 --> 00:11:38,198
+if you want to watch, go ahead and move
+
+324
+00:11:37,298 --> 00:11:39,398
+up.
+
+325
+00:11:38,198 --> 00:11:40,698
+>> Yeah.
+
+326
+00:11:39,398 --> 00:11:43,798
+I will
+
+327
+00:11:40,698 --> 00:11:43,798
+bump this up a little bit.
+
+328
+00:11:47,898 --> 00:11:50,798
+And so it's just a warning from Google
+
+329
+00:11:49,198 --> 00:11:52,898
+saying that they didn't author the
+
+330
+00:11:50,798 --> 00:11:55,698
+notebook. Comes up on everything that
+
+331
+00:11:52,898 --> 00:11:57,698
+you run when you develop it yourself.
+
+332
+00:11:55,698 --> 00:11:59,098
+You can see here that
+
+333
+00:11:57,698 --> 00:12:01,398
+so this first section of code is
+
+334
+00:11:59,098 --> 00:12:04,298
+defining the graph structure.
+
+335
+00:12:01,398 --> 00:12:04,298
+So within each
+
+336
+00:12:04,598 --> 00:12:10,398
+within each object here we've got the
+
+337
+00:12:06,998 --> 00:12:11,599
+particular articles within the EU AI Act
+
+338
+00:12:10,398 --> 00:12:13,699
+and the labels that are attached to
+
+339
+00:12:11,599 --> 00:12:13,699
+them,
+
+340
+00:12:14,999 --> 00:12:17,699
+uh and the properties that are
+
+341
+00:12:15,799 --> 00:12:19,499
+associated with them, um and also
+
+342
+00:12:17,699 --> 00:12:21,199
+linking acts things like the URLs so
+
+343
+00:12:19,499 --> 00:12:22,778
+that if we want to drill down and follow
+
+344
+00:12:21,199 --> 00:12:24,299
+up on that we can do.
+
+345
+00:12:22,778 --> 00:12:26,299
+[clears throat]
+
+346
+00:12:24,299 --> 00:12:27,799
+Uh then the key really the edges that
+
+347
+00:12:26,299 --> 00:12:30,299
+define the relationships between those
+
+348
+00:12:27,799 --> 00:12:31,799
+nodes.
+
+349
+00:12:30,299 --> 00:12:33,999
+And then [clears throat] I'm just adding
+
+350
+00:12:31,799 --> 00:12:36,099
+uh a set of uh color scheme just to make
+
+351
+00:12:33,999 --> 00:12:38,199
+the the graph a bit more visually easy
+
+352
+00:12:36,099 --> 00:12:39,599
+to to pass.
+
+353
+00:12:38,199 --> 00:12:41,299
+So you see here that then we've we've
+
+354
+00:12:39,599 --> 00:12:43,299
+drawn out the uh
+
+355
+00:12:41,299 --> 00:12:44,999
+the graph here. Um so this is using
+
+356
+00:12:43,299 --> 00:12:47,299
+YFiles as I mentioned. So this is quite
+
+357
+00:12:44,999 --> 00:12:47,999
+nice because it all operates within a
+
+358
+00:12:47,299 --> 00:12:49,499
+uh
+
+359
+00:12:47,999 --> 00:12:50,899
+a Jupiter notebook. Um so it's
+
+360
+00:12:49,499 --> 00:12:52,499
+standalone.
+
+361
+00:12:50,899 --> 00:12:53,899
+You can see here for example that we can
+
+362
+00:12:52,499 --> 00:12:55,999
+then look at
+
+363
+00:12:53,899 --> 00:12:55,999
+um
+
+364
+00:12:56,099 --> 00:13:01,499
+principle of quality management system.
+
+365
+00:12:58,299 --> 00:13:02,499
+We can automatically or very quickly see
+
+366
+00:13:01,499 --> 00:13:04,099
+that
+
+367
+00:13:02,499 --> 00:13:05,599
+a QMS
+
+368
+00:13:04,099 --> 00:13:07,899
+is going to be absolutely key to us
+
+369
+00:13:05,599 --> 00:13:10,299
+meeting this this regulation
+
+370
+00:13:07,899 --> 00:13:11,799
+because it's related to
+
+371
+00:13:10,299 --> 00:13:14,399
+uh our ability to communicate with
+
+372
+00:13:11,799 --> 00:13:16,199
+competent national authorities
+
+373
+00:13:14,399 --> 00:13:17,599
+um the ability to have quality control
+
+374
+00:13:16,199 --> 00:13:19,299
+and QA measures which are all things
+
+375
+00:13:17,599 --> 00:13:21,099
+that that stem from from this
+
+376
+00:13:19,299 --> 00:13:22,799
+regulation. The other thing that really
+
+377
+00:13:21,099 --> 00:13:25,299
+sort of stands out is this piece over
+
+378
+00:13:22,799 --> 00:13:25,299
+here
+
+379
+00:13:25,399 --> 00:13:28,699
+um which is
+
+380
+00:13:28,899 --> 00:13:31,299
+it says
+
+381
+00:13:37,099 --> 00:13:41,299
+uh so transparency in use instructions
+
+382
+00:13:39,199 --> 00:13:42,499
+for deployers. Um and these are all
+
+383
+00:13:41,299 --> 00:13:43,999
+things that related to basically the
+
+384
+00:13:42,499 --> 00:13:45,799
+high risk elements. So this is what I
+
+385
+00:13:43,999 --> 00:13:49,699
+was talking about before where one of
+
+386
+00:13:45,799 --> 00:13:50,699
+these nodes down here is the uh the high
+
+387
+00:13:49,699 --> 00:13:51,899
+risk
+
+388
+00:13:50,699 --> 00:13:53,299
+category.
+
+389
+00:13:51,899 --> 00:13:55,699
+Sorry, I'm struggling with the zoom
+
+390
+00:13:53,299 --> 00:13:55,699
+function.
+
+391
+00:13:57,099 --> 00:14:02,199
+Yeah, so you you can just see there um
+
+392
+00:13:59,499 --> 00:14:04,899
+chapter two as soon as you enter into
+
+393
+00:14:02,199 --> 00:14:06,899
+doing these high risk use cases um so
+
+394
+00:14:04,899 --> 00:14:10,099
+things that maybe profiling individuals
+
+395
+00:14:06,899 --> 00:14:12,499
+for decision making um using AI.
+
+396
+00:14:10,099 --> 00:14:13,599
+That then triggers this node which then
+
+397
+00:14:12,499 --> 00:14:15,701
+triggers all of the additional
+
+398
+00:14:13,599 --> 00:14:16,801
+requirements. So you can see that it's
+
+399
+00:14:15,701 --> 00:14:20,401
+possibly something that you don't want
+
+400
+00:14:16,801 --> 00:14:20,401
+to maybe enter into too lightly.
+
+401
+00:14:21,601 --> 00:14:26,501
+Dealing with that graph is
+
+402
+00:14:24,001 --> 00:14:28,201
+a little bit complex. So we then go and
+
+403
+00:14:26,501 --> 00:14:29,601
+look at how we can break each of these
+
+404
+00:14:28,201 --> 00:14:30,601
+down.
+
+405
+00:14:29,601 --> 00:14:32,401
+So we might want to look at the
+
+406
+00:14:30,601 --> 00:14:34,001
+individual requirements within an
+
+407
+00:14:32,401 --> 00:14:35,501
+article. So this is looking for all of
+
+408
+00:14:34,001 --> 00:14:36,901
+the
+
+409
+00:14:35,501 --> 00:14:39,801
+for the requirements associated with
+
+410
+00:14:36,901 --> 00:14:39,801
+article 16.
+
+411
+00:14:41,301 --> 00:14:45,401
+Uh we can look at a particular subgraph
+
+412
+00:14:43,301 --> 00:14:47,101
+of all of the requires relationships
+
+413
+00:14:45,401 --> 00:14:49,201
+that are in the graph.
+
+414
+00:14:47,101 --> 00:14:52,001
+So this is you'll have noticed there
+
+415
+00:14:49,201 --> 00:14:55,401
+were some orphan nodes in the previous
+
+416
+00:14:52,001 --> 00:14:55,401
+or in the overview diagram.
+
+417
+00:14:55,501 --> 00:15:00,701
+This one is really looking at
+
+418
+00:14:57,701 --> 00:15:02,501
+what are the the key nodes that you want
+
+419
+00:15:00,701 --> 00:15:04,401
+to focus on
+
+420
+00:15:02,501 --> 00:15:05,601
+within within the graph. Again, what
+
+421
+00:15:04,401 --> 00:15:07,001
+where do you get the most bang for your
+
+422
+00:15:05,601 --> 00:15:09,701
+buck if you were if you tick off those
+
+423
+00:15:07,001 --> 00:15:09,701
+requirements?
+
+424
+00:15:10,501 --> 00:15:13,701
+On a similar theme, you can look at the
+
+425
+00:15:11,901 --> 00:15:16,001
+amount of degree centrality that a
+
+426
+00:15:13,701 --> 00:15:18,401
+particular node has.
+
+427
+00:15:16,001 --> 00:15:20,901
+And it looks like
+
+428
+00:15:18,401 --> 00:15:22,001
+there's not a huge amount in that one
+
+429
+00:15:20,901 --> 00:15:23,601
+or because I'd set a reasonable
+
+430
+00:15:22,001 --> 00:15:25,001
+threshold there.
+
+431
+00:15:23,601 --> 00:15:27,901
+But you you can go through and update
+
+432
+00:15:25,001 --> 00:15:29,601
+these, play around with it. You can copy
+
+433
+00:15:27,901 --> 00:15:30,601
+the notebook to your own
+
+434
+00:15:29,601 --> 00:15:32,201
+Colab.
+
+435
+00:15:30,601 --> 00:15:33,301
+It's a free service unless you're trying
+
+436
+00:15:32,201 --> 00:15:35,701
+to run
+
+437
+00:15:33,301 --> 00:15:38,701
+GPUs or anything on the back end.
+
+438
+00:15:35,701 --> 00:15:40,101
+So please have a try around and have a
+
+439
+00:15:38,701 --> 00:15:41,401
+try it
+
+440
+00:15:40,101 --> 00:15:44,101
+try it out,
+
+441
+00:15:41,401 --> 00:15:46,001
+have a play around.
+
+442
+00:15:44,101 --> 00:15:48,701
+The repo is also available on GitHub so
+
+443
+00:15:46,001 --> 00:15:48,701
+you can fork that.
+
+444
+00:15:51,801 --> 00:15:56,201
+There's also a second
+
+445
+00:15:53,601 --> 00:15:57,901
+project that's close to my heart, which
+
+446
+00:15:56,201 --> 00:16:00,601
+is
+
+447
+00:15:57,901 --> 00:16:03,201
+based on the OWASP top 10 for large
+
+448
+00:16:00,601 --> 00:16:04,601
+language model applications.
+
+449
+00:16:03,201 --> 00:16:06,401
+And
+
+450
+00:16:04,601 --> 00:16:08,901
+the team there, particularly the ones
+
+451
+00:16:06,401 --> 00:16:10,401
+that working on the OWASP AI Exchange,
+
+452
+00:16:08,901 --> 00:16:12,601
+really recommend the resource if you're
+
+453
+00:16:10,401 --> 00:16:14,101
+into security and large language models
+
+454
+00:16:12,601 --> 00:16:15,001
+and gen AI and and all of that good
+
+455
+00:16:14,101 --> 00:16:16,401
+stuff.
+
+456
+00:16:15,001 --> 00:16:21,502
+But
+
+457
+00:16:16,401 --> 00:16:21,502
+what you can see um and I'll actually
+
+458
+00:16:23,702 --> 00:16:28,702
+So this is this is the actual um
+
+459
+00:16:27,002 --> 00:16:30,402
+this is a navigator spreadsheet that
+
+460
+00:16:28,702 --> 00:16:31,802
+they produced sorry navigator PDF that
+
+461
+00:16:30,402 --> 00:16:33,502
+they produced
+
+462
+00:16:31,802 --> 00:16:36,102
+uh to try and highlight the
+
+463
+00:16:33,502 --> 00:16:38,702
+relationships between the different
+
+464
+00:16:36,102 --> 00:16:40,802
+controls uh the threats that are being
+
+465
+00:16:38,702 --> 00:16:43,802
+called out and and you know this is
+
+466
+00:16:40,802 --> 00:16:46,402
+quite difficult I think to deal with it
+
+467
+00:16:43,802 --> 00:16:47,902
+links out to different parts of um the
+
+468
+00:16:46,402 --> 00:16:49,602
+underlying
+
+469
+00:16:47,902 --> 00:16:50,902
+documentation
+
+470
+00:16:49,602 --> 00:16:53,102
+um and when I was looking at this I
+
+471
+00:16:50,902 --> 00:16:54,702
+thought there must be a better way um to
+
+472
+00:16:53,102 --> 00:16:57,402
+represent this kind of information where
+
+473
+00:16:54,702 --> 00:16:58,902
+you've got these multiple dimensions um
+
+474
+00:16:57,402 --> 00:17:00,702
+so you can see here that you know not
+
+475
+00:16:58,902 --> 00:17:02,102
+only do you need to think about
+
+476
+00:17:00,702 --> 00:17:04,402
+the general controls that you have
+
+477
+00:17:02,102 --> 00:17:06,202
+against all threats so governance but
+
+478
+00:17:04,402 --> 00:17:08,402
+actually some of those are then standard
+
+479
+00:17:06,202 --> 00:17:10,702
+information security controls some of
+
+480
+00:17:08,402 --> 00:17:12,702
+them are non-standard and fall into this
+
+481
+00:17:10,702 --> 00:17:15,102
+other category um you've got some
+
+482
+00:17:12,702 --> 00:17:16,802
+controls that are runtime but also
+
+483
+00:17:15,102 --> 00:17:18,502
+dealing with integrity issues but
+
+484
+00:17:16,802 --> 00:17:20,302
+sometimes dealing with other types of
+
+485
+00:17:18,502 --> 00:17:21,802
+issues it it's
+
+486
+00:17:20,302 --> 00:17:24,502
+quite difficult I think to to visually
+
+487
+00:17:21,802 --> 00:17:24,502
+interpret this
+
+488
+00:17:25,702 --> 00:17:29,702
+And so uh there was the
+
+489
+00:17:33,602 --> 00:17:38,402
+and actually that that complexity I
+
+490
+00:17:35,402 --> 00:17:40,102
+think comes across in this uh graph that
+
+491
+00:17:38,402 --> 00:17:41,502
+you can see here
+
+492
+00:17:40,102 --> 00:17:43,702
+And so again the same process went
+
+493
+00:17:41,502 --> 00:17:46,502
+through defined uh the nodes and the
+
+494
+00:17:43,702 --> 00:17:49,402
+edges um quite a lot of edges in in this
+
+495
+00:17:46,502 --> 00:17:49,402
+one um
+
+496
+00:17:49,902 --> 00:17:54,602
+but again the value comes then from
+
+497
+00:17:51,802 --> 00:17:58,302
+having that graph structure available to
+
+498
+00:17:54,602 --> 00:18:00,302
+query in a way that meets your use case
+
+499
+00:17:58,302 --> 00:18:02,702
+so we can then look at the particular
+
+500
+00:18:00,302 --> 00:18:05,802
+controls that are in a group so in this
+
+501
+00:18:02,702 --> 00:18:07,602
+case um we're looking at first group um
+
+502
+00:18:05,802 --> 00:18:09,202
+which is that governance one so you
+
+503
+00:18:07,602 --> 00:18:10,502
+might have a security development
+
+504
+00:18:09,202 --> 00:18:13,702
+program
+
+505
+00:18:10,502 --> 00:18:13,702
+um an AI program
+
+506
+00:18:14,302 --> 00:18:19,602
+or you can look at maybe the controls
+
+507
+00:18:16,602 --> 00:18:21,703
+per category
+
+508
+00:18:19,602 --> 00:18:23,303
+And this this I think really is is a
+
+509
+00:18:21,703 --> 00:18:25,403
+helpful visualization in terms of
+
+510
+00:18:23,303 --> 00:18:28,703
+telling you where to focus your your
+
+511
+00:18:25,403 --> 00:18:28,703
+efforts. Um.
+
+512
+00:18:32,403 --> 00:18:35,803
+Okay, we can do things like generate our
+
+513
+00:18:34,403 --> 00:18:37,503
+own subgraph
+
+514
+00:18:35,803 --> 00:18:41,903
+where we're looking at then the uh
+
+515
+00:18:37,503 --> 00:18:45,503
+distribution across different
+
+516
+00:18:41,903 --> 00:18:45,503
+uh access control types in this case.
+
+517
+00:18:48,403 --> 00:18:52,703
+So what's uh so we've got here a
+
+518
+00:18:50,403 --> 00:18:55,703
+development time data science control,
+
+519
+00:18:52,703 --> 00:18:58,203
+but then we've also got
+
+520
+00:18:55,703 --> 00:18:59,503
+a runtime data science control. So
+
+521
+00:18:58,203 --> 00:19:00,903
+things that you would do in development
+
+522
+00:18:59,503 --> 00:19:03,303
+as somebody that's perhaps training an
+
+523
+00:19:00,903 --> 00:19:05,503
+AI model versus somebody that's running
+
+524
+00:19:03,303 --> 00:19:07,503
+the model wanting to protect it. And we
+
+525
+00:19:05,503 --> 00:19:09,203
+can see that they share this uh
+
+526
+00:19:07,503 --> 00:19:12,403
+requirement here in terms of continuous
+
+527
+00:19:09,203 --> 00:19:15,003
+validation which which makes sense. Um
+
+528
+00:19:12,403 --> 00:19:16,503
+but interestingly there's no other
+
+529
+00:19:15,003 --> 00:19:18,803
+requirements across these different
+
+530
+00:19:16,503 --> 00:19:19,803
+categories that that shared um and
+
+531
+00:19:18,803 --> 00:19:21,403
+that's something I think you would have
+
+532
+00:19:19,803 --> 00:19:24,103
+had to spend quite a bit of time looking
+
+533
+00:19:21,403 --> 00:19:27,303
+at that PDF to realize um
+
+534
+00:19:24,103 --> 00:19:27,303
+where that relationship was.
+
+535
+00:19:28,203 --> 00:19:32,103
+Um and lastly we can look at um the
+
+536
+00:19:29,903 --> 00:19:33,403
+controls that we belong to multiple
+
+537
+00:19:32,103 --> 00:19:35,403
+groups.
+
+538
+00:19:33,403 --> 00:19:37,303
+Again this is useful from a uh bang for
+
+539
+00:19:35,403 --> 00:19:39,303
+your buck perspective
+
+540
+00:19:37,303 --> 00:19:43,603
+um and then you can quickly drill in and
+
+541
+00:19:39,303 --> 00:19:43,603
+identify and rate limiting is key.
+
+542
+00:19:43,803 --> 00:19:47,003
+Your segregation of data probably not a
+
+543
+00:19:45,703 --> 00:19:49,003
+surprise to anybody that's working in
+
+544
+00:19:47,003 --> 00:19:51,103
+security, but yeah.
+
+545
+00:19:49,003 --> 00:19:51,103
+Um.
+
+546
+00:19:56,703 --> 00:20:01,103
+So hopefully those have given you some
+
+547
+00:19:58,303 --> 00:20:04,903
+ideas about how you can quickly and
+
+548
+00:20:01,103 --> 00:20:08,103
+relatively quickly take um
+
+549
+00:20:04,903 --> 00:20:10,103
+a relatively complex uh document and
+
+550
+00:20:08,103 --> 00:20:12,403
+break it down into something that's
+
+551
+00:20:10,103 --> 00:20:16,003
+actually quite a valuable resource. Um
+
+552
+00:20:12,403 --> 00:20:19,403
+so I've had conversations with GRC teams
+
+553
+00:20:16,003 --> 00:20:22,803
+that are not uh particularly technical,
+
+554
+00:20:19,403 --> 00:20:25,605
+but by allowing or by walking through
+
+555
+00:20:22,803 --> 00:20:27,705
+that uh that graph structure and running
+
+556
+00:20:25,605 --> 00:20:30,605
+different queries, it's really helped to
+
+557
+00:20:27,705 --> 00:20:32,505
+inform the conversations um in terms of
+
+558
+00:20:30,605 --> 00:20:34,805
+identifying which are the most important
+
+559
+00:20:32,505 --> 00:20:36,605
+controls to focus on, which ones perhaps
+
+560
+00:20:34,805 --> 00:20:38,105
+will come to you later, um and where
+
+561
+00:20:36,605 --> 00:20:40,305
+we've potentially got some overlap as
+
+562
+00:20:38,105 --> 00:20:40,305
+well.
+
+563
+00:20:41,905 --> 00:20:45,505
+So then we can think about how we
+
+564
+00:20:43,005 --> 00:20:47,005
+reintegrate this view into our overall
+
+565
+00:20:45,505 --> 00:20:48,505
+uh compliance and policy management
+
+566
+00:20:47,005 --> 00:20:50,705
+approach.
+
+567
+00:20:48,505 --> 00:20:52,605
+So by taking that, combining um the
+
+568
+00:20:50,705 --> 00:20:54,705
+external regulations with our internal
+
+569
+00:20:52,605 --> 00:20:56,905
+policies, then we start to think about
+
+570
+00:20:54,705 --> 00:20:57,505
+being able to have more of a
+
+571
+00:20:56,905 --> 00:20:58,705
+uh
+
+572
+00:20:57,505 --> 00:21:02,205
+an a seamless view of the
+
+573
+00:20:58,705 --> 00:21:02,205
+interdependencies that we've got there.
+
+574
+00:21:03,005 --> 00:21:06,205
+We can identify the conflicts and
+
+575
+00:21:04,105 --> 00:21:08,705
+overlaps as I mentioned, um but this is
+
+576
+00:21:06,205 --> 00:21:10,905
+then leading to streamlined processes
+
+577
+00:21:08,705 --> 00:21:12,305
+where we can really focus is on focus on
+
+578
+00:21:10,905 --> 00:21:13,905
+what matters.
+
+579
+00:21:12,305 --> 00:21:15,505
+And think about and this is
+
+580
+00:21:13,905 --> 00:21:18,505
+unfortunately not something I can I can
+
+581
+00:21:15,505 --> 00:21:22,105
+show, um but you can think about where
+
+582
+00:21:18,505 --> 00:21:23,305
+you once you've ingested a regulation
+
+583
+00:21:22,105 --> 00:21:25,605
+um and you've mapped against those
+
+584
+00:21:23,305 --> 00:21:27,305
+policies, you then receive a new version
+
+585
+00:21:25,605 --> 00:21:28,805
+of that regulation,
+
+586
+00:21:27,305 --> 00:21:30,905
+you can very quickly understand what's
+
+587
+00:21:28,805 --> 00:21:33,605
+changed, whether you already have
+
+588
+00:21:30,905 --> 00:21:35,905
+controls that apply to that regulation,
+
+589
+00:21:33,605 --> 00:21:37,605
+or even if you receive um
+
+590
+00:21:35,905 --> 00:21:39,205
+an updated regulation from a different
+
+591
+00:21:37,605 --> 00:21:41,205
+jurisdiction
+
+592
+00:21:39,205 --> 00:21:43,105
+that is actually trying to do roughly
+
+593
+00:21:41,205 --> 00:21:45,505
+the same thing as regulators do from
+
+594
+00:21:43,105 --> 00:21:47,505
+market to market. Um you know broadly
+
+595
+00:21:45,505 --> 00:21:49,405
+their requirements are similar.
+
+596
+00:21:47,505 --> 00:21:51,505
+But you can then very quickly take that
+
+597
+00:21:49,405 --> 00:21:54,005
+new regulation or updated regulation and
+
+598
+00:21:51,505 --> 00:21:56,005
+map it to existing controls uh or see
+
+599
+00:21:54,005 --> 00:21:58,105
+where perhaps there's a bit more work to
+
+600
+00:21:56,005 --> 00:21:58,105
+do.
+
+601
+00:21:58,305 --> 00:22:02,705
+Um and lastly I think this is really a
+
+602
+00:21:59,705 --> 00:22:04,405
+helpful tool for uh driving some
+
+603
+00:22:02,705 --> 00:22:07,105
+strategic decision making in terms of
+
+604
+00:22:04,405 --> 00:22:09,705
+what to focus on. So thinking about that
+
+605
+00:22:07,105 --> 00:22:12,305
+uh the EU AI Act for example, if you
+
+606
+00:22:09,705 --> 00:22:14,805
+were thinking about starting a a high
+
+607
+00:22:12,305 --> 00:22:16,605
+risk use case, probably you know a quick
+
+608
+00:22:14,805 --> 00:22:18,105
+look at that graph to understand then
+
+609
+00:22:16,605 --> 00:22:20,805
+the additional compliance burden that
+
+610
+00:22:18,105 --> 00:22:23,605
+you would trigger by um
+
+611
+00:22:20,805 --> 00:22:26,105
+by entering into that use case. I think
+
+612
+00:22:23,605 --> 00:22:28,806
+it's quite an interesting uh discussion
+
+613
+00:22:26,105 --> 00:22:31,006
+to have um and one that when you've just
+
+614
+00:22:28,806 --> 00:22:34,506
+looking at the documents um is quite
+
+615
+00:22:31,006 --> 00:22:34,506
+difficult to to articulate.
+
+616
+00:22:37,106 --> 00:22:39,906
+Just a bit of time for Q and A if
+
+617
+00:22:39,206 --> 00:22:41,706
+anyone's interested.
+
+618
+00:22:39,906 --> 00:22:45,606
+>> Awesome. And we've got two runners for
+
+619
+00:22:41,706 --> 00:22:45,606
+mics, so questions.
+
+620
+00:22:48,706 --> 00:22:51,606
+>> Hi.
+
+621
+00:22:49,620 --> 00:22:54,606
+[clears throat] Uh so I'm I'm uh part of
+
+622
+00:22:51,606 --> 00:22:56,606
+the community community that defines the
+
+623
+00:22:54,606 --> 00:23:02,006
+SPDX standard
+
+624
+00:22:56,606 --> 00:23:05,506
+uh if you're familiar uh S bombs SPDX um
+
+625
+00:23:02,006 --> 00:23:08,806
+uh so S bomb software bill of material
+
+626
+00:23:05,506 --> 00:23:12,106
+um and uh
+
+627
+00:23:08,806 --> 00:23:15,706
+in the the standard is uh
+
+628
+00:23:12,106 --> 00:23:18,506
+way to to define provenance of software
+
+629
+00:23:15,706 --> 00:23:21,306
+um and there are profiles. One of them
+
+630
+00:23:18,506 --> 00:23:23,006
+is AI profile and their conformance. So
+
+631
+00:23:21,306 --> 00:23:25,706
+if you want to
+
+632
+00:23:23,006 --> 00:23:29,506
+uh document the provenance of your AI
+
+633
+00:23:25,706 --> 00:23:33,106
+process, there are conformance
+
+634
+00:23:29,506 --> 00:23:35,006
+rules, right? Um and I'm wondering
+
+635
+00:23:33,106 --> 00:23:38,406
+currently it's very basic, right? Uh but
+
+636
+00:23:35,006 --> 00:23:41,606
+we're working on next versions uh
+
+637
+00:23:38,406 --> 00:23:43,606
+um and I'm wondering if it could tie to
+
+638
+00:23:41,606 --> 00:23:47,306
+some database like this. So when you
+
+639
+00:23:43,606 --> 00:23:50,606
+create your your S bomb uh it can tell
+
+640
+00:23:47,306 --> 00:23:53,706
+you if you're uh um actually
+
+641
+00:23:50,606 --> 00:23:55,106
+if you comply to all of the uh uh
+
+642
+00:23:53,706 --> 00:23:58,406
+requirements
+
+643
+00:23:55,106 --> 00:24:00,806
+based on whatever you want to uh um
+
+644
+00:23:58,406 --> 00:24:03,306
+to to document.
+
+645
+00:24:00,806 --> 00:24:06,406
+>> Um yeah I I think that's certainly an
+
+646
+00:24:03,306 --> 00:24:08,406
+interesting use case. Um
+
+647
+00:24:06,406 --> 00:24:10,506
+I've had some discussions with some
+
+648
+00:24:08,406 --> 00:24:13,506
+other large banks. There's a group of us
+
+649
+00:24:10,506 --> 00:24:17,606
+that are working on the idea of uh more
+
+650
+00:24:13,506 --> 00:24:19,306
+provable policies. So the idea that
+
+651
+00:24:17,606 --> 00:24:21,206
+not only would you produce something
+
+652
+00:24:19,306 --> 00:24:23,106
+like this graph structure where you can
+
+653
+00:24:21,206 --> 00:24:25,306
+analyze the individual nodes and whether
+
+654
+00:24:23,106 --> 00:24:27,206
+you're compliant or non-compliant
+
+655
+00:24:25,306 --> 00:24:30,107
+but actually then to tie that to a set
+
+656
+00:24:27,206 --> 00:24:30,908
+of repeatable controls where
+
+657
+00:24:30,107 --> 00:24:33,107
+um
+
+658
+00:24:30,908 --> 00:24:35,507
+so not just repeatable but readily
+
+659
+00:24:33,107 --> 00:24:38,408
+testable and capable [snorts] of
+
+660
+00:24:35,507 --> 00:24:39,807
+confirmation at any particular point. So
+
+661
+00:24:38,408 --> 00:24:42,107
+you can start to see this with some
+
+662
+00:24:39,807 --> 00:24:43,908
+cloud environments for example where may
+
+663
+00:24:42,107 --> 00:24:46,107
+it's maybe not down quite to the level
+
+664
+00:24:43,908 --> 00:24:47,507
+of like the S bomb level um so the
+
+665
+00:24:46,107 --> 00:24:49,607
+software bill of materials for people
+
+666
+00:24:47,507 --> 00:24:52,908
+who aren't familiar with that.
+
+667
+00:24:49,607 --> 00:24:56,007
+But it will tell you all of your
+
+668
+00:24:52,908 --> 00:24:58,408
+all of your S3 buckets are encrypted um
+
+669
+00:24:56,007 --> 00:25:00,408
+you don't have any open ports on the
+
+670
+00:24:58,408 --> 00:25:03,107
+public side from any unexpected
+
+671
+00:25:00,408 --> 00:25:06,408
+resources and then constantly feeding
+
+672
+00:25:03,107 --> 00:25:09,207
+that into that kind of graph structure
+
+673
+00:25:06,408 --> 00:25:11,908
+to then say yes we're compliant and we
+
+674
+00:25:09,207 --> 00:25:14,207
+as of this minute or hour we are
+
+675
+00:25:11,908 --> 00:25:16,007
+compliant. Um and there's a there's a
+
+676
+00:25:14,207 --> 00:25:19,307
+piece of work going on at the moment to
+
+677
+00:25:16,007 --> 00:25:21,607
+translate um some external regulations
+
+678
+00:25:19,307 --> 00:25:23,507
+into code that we can then use to verify
+
+679
+00:25:21,607 --> 00:25:25,807
+that. So I think yeah working also
+
+680
+00:25:23,507 --> 00:25:27,807
+bottom up from the S bomb level is quite
+
+681
+00:25:25,807 --> 00:25:29,807
+interesting.
+
+682
+00:25:27,807 --> 00:25:31,807
+>> Uh thank you very much. Uh appreciate
+
+683
+00:25:29,807 --> 00:25:33,908
+it. Uh we uh
+
+684
+00:25:31,807 --> 00:25:35,607
+definitely find Matt later. Uh he'll be
+
+685
+00:25:33,908 --> 00:25:38,107
+around in the networking and we've got
+
+686
+00:25:35,607 --> 00:25:40,307
+five minutes um before we have our next
+
+687
+00:25:38,107 --> 00:25:42,542
+speaker. So thank you.
+
+688
+00:25:40,307 --> 00:25:44,562
+>> Thanks for that.
+
+689
+00:25:42,542 --> 00:25:44,562
+>> [applause]
+

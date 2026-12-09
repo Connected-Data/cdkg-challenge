@@ -5,11 +5,45 @@ description = "Add your description here"
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
-    "kuzu>=0.11.1",
-    "polars>=1.32.0",
-    "pyarrow>=21.0.0",
-    "baml-py>=0.203.1",
-    "pydantic>=2.11.7",
-    "python-dotenv>=1.1.1",
-    "streamlit>=1.47.1",
+    # Exact pin, and deliberately not the newest: 0.20 writes storage format
+    # 47 and every published Ladybug Explorer image reads at most 43, so the
+    # Explorer accessory cannot open a database 0.20 wrote. Raise this and
+    # the explorer tag in config/deploy.yml and src/kuzu/docker-compose.yml
+    # together, once an image that reads the newer format is published.
+    "ladybug==0.19.1",
+    "polars>=1.43.1",
+    # streamlit 1.65 allows <26 but excludes 25.0.0; raise the cap with streamlit's
+    "pyarrow>=25.0.1,<26",
+    # Pinned: baml_src/generators.baml hard-codes this version, and codegen
+    # must match the installed runtime. Bump both together.
+    "baml-py==0.226.2",
+    "pydantic>=2.13.5",
+    "python-dotenv>=1.2.4",
+    "streamlit>=1.65.0",
+    # Used directly by evaluate.py's LLM judge
+    "google-genai>=2.28.0",
+    # --- Ingestion service (src/ingest) ---
+    "fastapi>=0.142.2",
+    "uvicorn[standard]>=0.54.0",
+    "jinja2>=3.1.6",
+    "python-multipart>=0.0.20",
+    "yt-dlp[default,deno,curl-cffi]>=2026.8.19",
+    "apscheduler>=3.11.0",
+    "httpx>=0.28.1",
+    "pyjwt[crypto]>=2.15.1",
+    "segno>=1.6.6",
+]
+
+[dependency-groups]
+dev = [
+    "httpx2>=2.13",
+    "pytest>=8.4",
+]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
+addopts = "--strict-markers"
+markers = [
+    "integration: runs the real stages and the real src/kuzu scripts in a subprocess (~30 s); deselect with -m 'not integration'",
 ]

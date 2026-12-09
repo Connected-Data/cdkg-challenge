@@ -6,7 +6,7 @@ The CSV files are available in the [./cdl_db](./cdl_db) directory of this reposi
 
 ### Property graph schema
 
-The data was initially created using the [Kuzu](https://kuzudb.com/) graph database, so
+The data was initially created using the [Ladybug](https://ladybugdb.com/) graph database, so
 a property graph schema is used. The schema is as follows:
 
 ```
@@ -19,23 +19,38 @@ Node properties:
   - Tag
     - keyword: string
   - Talk
+    - talk_id: string
     - title: string
     - category: string
-    - url: string
+    - url: string                 # the talk's page on HeySummit (the conference programme)
     - description: string
     - type: string
+    - video: string               # the YouTube URL, blank until a video exists
+    - heysummit: string           # the HeySummit talk id, blank when HeySummit does not list it
+    - transcript: string          # the caption file's stem, blank when no transcript; the join key to its tags
+    - description_source: string  # "heysummit" | "curator" | "" — where the description was written from
+    - starts_at: string           # the programme's start time, ISO ("2026-11-11T09:30:00"), blank when HeySummit does not list the talk
+    - stage: string               # the programme's room or track ("Day 1: Rapid Insights Track - Ludgate Suite"), blank when it names none
+    - ends_at: string             # the programme's start plus its length, ISO, blank when it gives no length
   - Speaker
     - name: string
   - Event
     - name: string
     - description: string
+    - url: string                 # the page the description was taken from, blank when none
   - Category
     - name: string
 
 Edge properties:
 - GIVES_TALK
     - date: date
+- IS_DESCRIBED_BY
+    - source: string              # where the tag came from; only "transcript" (YouTube captions) today
 ```
+
+The four provenance properties on `Talk`, `Event.url` and `IS_DESCRIBED_BY.source`
+exist so that an answer from the knowledge graph can say where its knowledge came
+from: the talk's HeySummit description, its transcript's tags, or an event's page.
 
 ### Node files
 

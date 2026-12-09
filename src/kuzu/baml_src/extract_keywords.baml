@@ -6,7 +6,7 @@ class Entity {
 
 // Create a function to extract the resume from a string.
 function ExtractTags(text: string) -> Entity {
-  client "openai/gpt-4o-mini"
+  client GeminiFlash
   prompt #"
     Extract techniques/tools/frameworks mentioned in the following text:
 
@@ -15,6 +15,8 @@ function ExtractTags(text: string) -> Entity {
     {{ ctx.output_format }}
 
     Return individual names without repetition.
+    Leave out names that appear only in a speaker's career history (products
+    they worked on before, past employers); keep everything the talk itself covers.
   "#
 }
 

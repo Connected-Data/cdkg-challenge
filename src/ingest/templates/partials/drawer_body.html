@@ -1,0 +1,563 @@
+{# Everything inside the drawer that changes. The whole body re-renders while a
+   run is in flight: status, presence and the stage list all change as the
+   pipeline advances, so refreshing only the timeline would leave the rest of
+   the panel lying.
+
+   It refreshes into #drawer-body rather than into #drawer, so the animated
+   scrim and aside stay put and nothing flickers or scrolls back to the top.
+
+   It polls on its own behalf rather than relying on the live banner, because
+   the banner vanishes the moment the run ends — which is exactly when the last,
+   most interesting refresh is due. Self-terminating: once the run is finished
+   the re-rendered body carries no interval. It keeps the `refresh` trigger so
+   the banner can kick it when a run starts for a drawer that is already open. #}
+{% set live = run and run.status in ['queued', 'running'] %}
+<span hidden data-drawer-refresh="{{ 'live' if live else 'idle' }}"
+      data-drawer-video="{{ s.video_id or '' }}"
+      hx-get="{{ base }}/video/{{ key | urlencode }}?body=1"
+      {# `gate-changed` arrives as an HX-Trigger on the gate's own response, so the
+         drawer's buttons follow the switch without the drawer knowing about it. #}
+      hx-trigger="refresh, gate-changed from:body{% if live %}, every 2s{% endif %}"
+      hx-target="#drawer-body" hx-swap="innerHTML"></span>
+
+<div class="drawer-head">
+  <button class="close" aria-label="Close">&times;</button>
+  <h2>{{ s.display_title }}</h2>
+  <div class="drawer-meta">
+    <span class="state badge l-{{ s.lane }}" data-tip="{{ STATUS_NOTES.get(s.status, '') }}">
+      <i class="dot"></i><span class="label">{{ s.session_label ~ ' — not ingested' if s.status == 'multi_speaker' else STATUS_LABELS[s.status] }}</span>
+    </span>
+    {% if s.published_at %}<span class="muted">{{ 'Premieres' if s.is_upcoming else 'Published' }} {{ s.published_at | day }}</span>
+    {% elif s.talk_date %}<span class="muted">Given {{ s.talk_date | day }}</span>{% endif %}
+    {% if s.is_upcoming and auto_ingest_on %}<span class="muted" title="The channel is polled every few minutes; the first poll to find this premiere aired ingests its transcript.">Its transcript is ingested automatically once it airs.</span>{% endif %}
+  </div>
+</div>
+
+{# The question a row in the attention lane exists to answer. Printed before the
+   actions, because knowing why something is stuck is what tells an admin which
+   action is the right one. #}
+{% set failure = failure_of(run) if s.status == 'failed' else none %}
+{% if failure %}
+<div class="blocker">
+  <div class="blocker-head">Not in the graph — {{ STAGE_LABELS.get(failure.stage, failure.stage) | lower }} failed</div>
+  <p>{{ failure.message }}.{% if failure.advice %} {{ failure.advice }}{% else %}
+     The timeline below shows the stage. Ingesting again resumes from what is
+     already on disk.{% endif %}</p>
+  {# What each caption source said, when more than one was asked: the free
+     path's refusal is why the next one ran, and an admin reading "no captions"
+     needs to know both were tried. #}
+  {% if failure.attempts | length > 1 %}
+  <ol class="ladder">
+    {% for a in failure.attempts %}
+      <li><code>{{ a.source }}</code> — {{ CAPTION_KIND_LABELS.get(a.kind, a.kind) }}{% if a.detail %}
+          <span class="muted">{{ a.detail | truncate(140) }}</span>{% endif %}</li>
+    {% endfor %}
+  </ol>
+  {% endif %}
+</div>
+{% elif s.lane == 'attention' and blocker_for(s) %}
+<div class="blocker">
+  <div class="blocker-head">Not in the graph</div>
+  <p>{{ blocker_for(s) }}</p>
+</div>
+{% endif %}
+
+{# Where the two sources disagree about this talk, field by field, printed
+   with the blockers because it is the same question — what is wrong with
+   this record — and the Record section below marks the same fields. Nothing
+   here is written: a curator settles it with the form, or leaves it. #}
+{% set differing = disagreement.fields | map(attribute='field') | list if disagreement else [] %}
+{% if disagreement and (disagreement.fields or disagreement.kind == 'candidate') %}
+<div class="blocker disagree">
+  <div class="blocker-head">
+    {% if disagreement.kind == 'candidate' %}HeySummit lists a talk that may be this one
+    {% else %}The sources disagree{% endif %}
+  </div>
+  {% if disagreement.kind == 'candidate' %}
+  <p><a href="{{ disagreement.url }}" target="_blank" rel="noopener">{{ disagreement.title }}</a>
+     by {{ disagreement.speakers or 'no speaker' }} was not joined to this row: the titles
+     resemble each other but the match is not certain. If it is the same talk, put the
+     HeySummit id <code>{{ disagreement.heysummit_id }}</code> on the row; if not, nothing to do.</p>
+  {% else %}
+  <p>The metadata CSV and <a href="{{ disagreement.url }}" target="_blank" rel="noopener">HeySummit's
+     record</a> of this talk differ on {{ differing | join(', ') }}. Neither was overwritten;
+     the CSV's values stand until a curator changes them below.</p>
+  {% endif %}
+  {% if disagreement.fields %}
+  {# Each value with where it was read from. The CSV side is reconstructed
+     from the video's own record — the title, the description, or its promo
+     footer, which is the standing advert for the next conference and how a
+     talk comes to be filed under the wrong one. The HeySummit side is a page. #}
+  <table class="issues compact">
+    <thead><tr><th>Field</th><th>Metadata CSV says</th><th>HeySummit says</th></tr></thead>
+    <tbody>
+    {% for d in disagreement.fields %}
+      <tr>
+        <td>{{ d.field }}</td>
+        <td>
+          <strong>{{ d.csv }}</strong>
+          {% set ev = d.csv_evidence %}
+          {% if ev %}
+            <div class="where {{ 'is-footer' if ev.where == 'promo footer' }}">
+              {% if ev.where == 'title' %}read from the video's title:
+              {% elif ev.where == 'description' %}found in the video's description:
+              {% else %}found in the description's <em>promo footer</em> — the standing
+                advert for the next conference, not this talk:{% endif %}
+              <span class="quote">{{ ev.quote.before }}<mark>{{ ev.quote.match }}</mark>{{ ev.quote.after }}</span>
+            </div>
+          {% else %}
+            <div class="where">not in the video's title or description — entered by
+              a curator, or from an earlier source</div>
+          {% endif %}
+          <div class="links" onclick="event.stopPropagation()">
+            {% if disagreement.csv_row.url %}
+              <a href="{{ disagreement.csv_row.url }}" target="_blank" rel="noopener">row {{ disagreement.csv_row.line }} of the CSV on GitHub &#8599;</a>
+            {% endif %}
+            {% if disagreement.video_id %}
+              <a href="https://www.youtube.com/watch?v={{ disagreement.video_id }}" target="_blank"
+                 rel="noopener">the video on YouTube &#8599;</a>
+            {% endif %}
+          </div>
+        </td>
+        <td>
+          <strong>{{ d.heysummit }}</strong>
+          {% set hs = d.heysummit_evidence %}
+          <div class="links" onclick="event.stopPropagation()">
+            {% if hs.url %}<a href="{{ hs.url }}" target="_blank" rel="noopener">the talk's page &#8599;</a>{% endif %}
+            {% if hs.event_id %}
+              <span class="muted">event {{ hs.event_id }}</span>
+              {% if hs.event_site %}<a href="{{ hs.event_site }}" target="_blank" rel="noopener">the event's site &#8599;</a>{% endif %}
+            {% endif %}
+          </div>
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% endif %}
+</div>
+{% endif %}
+
+{# A Short with a metadata row is the one case where "ignored" is not the whole
+   truth: it is already in the graph, and only this drawer and Data health say
+   so. Printed where the blocker would be, because it is the same question in
+   reverse — why is this in the graph? #}
+{% if s.is_short and (s.in_csv or s.has_tags) %}
+<div class="blocker">
+  <div class="blocker-head">Ingested, and should not have been</div>
+  <p>This is a Short: {{ s.duration | duration }} of captions, not a talk.
+     Shorts are catalogued and never ingested, but this one was — its
+     {% if s.in_csv %}metadata row{% if s.has_tags %} and {{ s.tag_count }} extracted
+     tags are{% else %} is{% endif %}{% else %}{{ s.tag_count }} extracted tags are{% endif %}
+     still on disk{% if s.in_graph %}, and it is a Talk node the public app can
+     answer from{% endif %}. Removing the row from the metadata CSV is a
+     repository change, not a panel action.</p>
+</div>
+{% endif %}
+
+{# A panel or workshop is a talk, left out on purpose rather than broken: the
+   note says why, and what says it is one, so a curator can check the call. #}
+{% if s.session %}
+<div class="blocker session">
+  <div class="blocker-head">{{ s.session_label }} — several speakers</div>
+  <p>Its transcript cannot be attributed to any one speaker, so it is never
+     ingested automatically and is hidden from the sheet by default.
+     {% if s.status == 'multi_speaker' %}It can still be ingested by hand.
+     {% elif s.in_graph %}It was ingested before this rule, and stays in the graph.{% endif %}
+     <span class="muted">Why: {{ s.session[1] }}.</span></p>
+</div>
+{% endif %}
+
+{# A curator's decision, printed with its reason, where the blockers are: it is
+   the answer to "why is this not being processed?". #}
+{% if s.status == 'skipped' %}
+<div class="blocker session">
+  <div class="blocker-head">Skipped — not to be processed</div>
+  <p><strong>{{ s.skip.reason }}</strong><span class="muted"> · marked {{ s.skip.at | day }}</span></p>
+  <p class="muted">Never ingested automatically or by the backlog drain.
+     {% if s.in_csv %}Its row and Talk node stay in the graph; only the transcript is not fetched.{% endif %}</p>
+  <div class="blocker-actions">
+    <button type="button" class="btn btn-quiet"
+            hx-post="{{ base }}/unskip/{{ s.key | urlencode }}"
+            hx-target="#drawer-body" hx-swap="innerHTML" hx-disabled-elt="this">Undo skip</button>
+  </div>
+</div>
+{% endif %}
+
+{# The same one-click action the row offers, where an admin actually decides:
+   having read the panel, they should not have to close it and hunt for the row.
+   It returns the drawer's own body, so the pipeline appears here immediately,
+   and swaps the row behind out of band so the two never disagree. #}
+{% if s.status == 'in_progress' %}
+<div class="drawer-actions">
+  <span class="pulse"></span>
+  <span class="muted">Running. The pipeline below updates as it goes.</span>
+</div>
+{% elif s.video_id and s.status in ['not_ingested', 'failed', 'multi_speaker', 'skipped'] %}
+<div class="drawer-actions">
+  <button type="button" class="btn btn-primary"
+          hx-post="{{ base }}/ingest/{{ s.key | urlencode }}?view=drawer"
+          hx-target="#drawer-body" hx-swap="innerHTML" hx-disabled-elt="this"
+          data-tip="Downloads this video's captions, appends a metadata row, extracts its
+                    plain text and then its tags with an LLM, which costs money, and
+                    finally rebuilds the graph. Anything already on disk is reused rather
+                    than fetched or extracted again.">
+    {{ 'Ingest again' if s.status == 'failed' else 'Ingest anyway' if s.status in ['multi_speaker', 'skipped'] else 'Ingest this talk' }}
+  </button>
+  <span class="muted">
+    {% if s.status == 'failed' %}Resumes from whatever is already on disk.
+    {% elif s.status == 'multi_speaker' %}Its tags will be attributed to every speaker on the panel. Costs an LLM call.
+    {% elif s.status == 'skipped' %}Overrides the skip for this one run. Costs an LLM call.
+    {% else %}Captions, then tags. Costs an LLM call.{% endif %}
+  </span>
+</div>
+{% elif s.status == 'ready_for_graph' %}
+<div class="drawer-actions">
+  <button type="button" class="btn btn-primary"
+          hx-post="{{ base }}/graph/add" hx-target="#drawer-flash" hx-swap="innerHTML"
+          hx-disabled-elt="this"
+          {# The sheet only: the outcome of the rebuild is written into the flash
+             beside this button, and refreshing the drawer would wipe it. #}
+          hx-on::after-request="refreshSheet()"
+          data-tip="Rebuilds the knowledge graph from the metadata CSV and the extracted tags,
+                    which is all this talk is waiting on. No YouTube, no LLM calls."
+          {{ 'disabled' if not KG_ENABLED }}>Add to graph</button>
+  <span class="muted" id="drawer-flash">
+    {% if not KG_ENABLED %}Graph writes are paused. Resume them under Advanced.
+    {% else %}Curated and tagged; waiting only on a rebuild.{% endif %}
+  </span>
+</div>
+{% endif %}
+
+{# The curator's way out of the backlog for a talk that will never have a
+   transcript: the recording was never released, or the video is gone. #}
+{% if s.status in SKIPPABLE %}
+<section class="curate skip">
+  <div class="upload-head">
+    <strong>Don't process this talk</strong>
+    <span class="muted">
+      Moves it to the Skipped tab and out of automatic ingestion and the
+      backlog. {% if s.in_csv %}Its row and Talk node stay. {% endif %}Reversible.
+    </span>
+  </div>
+  <form hx-post="{{ base }}/skip/{{ s.key | urlencode }}" hx-target="#drawer-body"
+        hx-swap="innerHTML" class="curate-form skip-form">
+    {# A real <select>, not a datalist: a datalist filters its options by what
+       the input already holds, so once one was picked it never offered the
+       others again. #}
+    <label>
+      <span>Reason</span>
+      <select name="reason">
+        <option>No recording</option>
+        <option>Video not available</option>
+        <option>Not a talk</option>
+        <option>Other</option>
+      </select>
+    </label>
+    <label>
+      <span>Details (optional)</span>
+      <input type="text" name="details" placeholder="e.g. speaker withdrew consent">
+    </label>
+    <button type="submit" class="btn btn-quiet">Skip</button>
+  </form>
+</section>
+{% endif %}
+
+{# The way around YouTube refusing the captions: a curator supplies them. Shown
+   after a download failure, and for any talk that has no transcript yet, since
+   a curator may know before the pipeline does that YouTube will not oblige.
+   The file goes exactly where the download stage would have put it, so the
+   run that follows reports "already on disk" and continues from there. #}
+{% if s.video_id and not s.is_short and not s.has_transcript
+      and s.status != 'in_progress'
+      and (not failure or failure.can_upload) %}
+<section class="curate upload">
+  <div class="upload-head">
+    <strong>Have the captions?</strong>
+    <span class="muted">
+      An .srt or .vtt export — from YouTube Studio, or a downloader on your own
+      machine — for when neither YouTube nor Supadata will hand them over.
+      Uploading starts the pipeline from the file.
+    </span>
+  </div>
+  <form hx-post="{{ base }}/transcript/{{ s.video_id }}" hx-target="#drawer-body"
+        hx-swap="innerHTML" hx-encoding="multipart/form-data" class="curate-form upload-form">
+    <label>
+      <span>Caption file</span>
+      <input type="file" name="captions" accept=".srt,.vtt,text/vtt,application/x-subrip" required>
+    </label>
+    <button type="submit" class="btn btn-primary">Upload and ingest</button>
+    <span id="upload-flash" class="muted"></span>
+  </form>
+</section>
+{% endif %}
+
+{# Re-running is always available, for any talk with a video that is not already
+   moving. It is the answer to "the parser got better — apply it to this one",
+   which is otherwise impossible without deleting files by hand. Offered as a
+   secondary action so it never competes with the primary one above, and absent
+   for the two statuses whose primary action already IS a run. #}
+{% if s.video_id and not s.is_short
+      and s.status not in ['in_progress', 'not_ingested', 'failed', 'multi_speaker'] %}
+<div class="drawer-actions is-secondary">
+  <button type="button" class="btn btn-quiet"
+          hx-post="{{ base }}/ingest/{{ s.key | urlencode }}?view=drawer"
+          hx-target="#drawer-body" hx-swap="innerHTML" hx-disabled-elt="this"
+          data-tip="Runs the pipeline over this talk again. The transcript, the plain text
+                    and the tags are content-addressed, so whatever is already on disk is
+                    reused rather than re-downloaded or re-extracted — no LLM cost for the
+                    tags. What does re-run is the metadata parse, which can fill a blank
+                    Speaker or Event it can now establish. A value you curated is never
+                    overwritten.">Run the pipeline again</button>
+  <span class="muted">
+    Re-reads the metadata. Existing transcript and tags are reused, so no LLM cost
+    for tagging{% if s.missing_curation %}; it may fill the blank
+    {{ s.missing_curation | join(' and ') }}{% endif %}.
+  </span>
+</div>
+{% endif %}
+
+{# The curator's join. The automatic one is by title and speaker, and a video
+   whose title strays from the programme's never finds its row on its own.
+   Pasting the video here records it on the row and starts the ingestion, which
+   looks a row up by its video before appending one. #}
+{# A match too weak to write on its own: the other half of this talk, maybe.
+   Offered from both sides, and joined only by a click. #}
+{% if same_talk %}
+<section class="curate same-talk">
+  <div class="upload-head">
+    <strong>Same talk?</strong>
+    <span class="muted">
+      {% if s.video_id %}HeySummit lists “{{ same_talk.title }}”, which may be this video.
+      {% else %}The channel has “{{ same_talk.video_title }}”, which may be this talk's video.{% endif %}
+      {{ same_talk.evidence | capitalize }}.
+    </span>
+  </div>
+  <form hx-post="{{ base }}/video/{{ same_talk.talk_id | urlencode }}/attach" hx-target="#drawer-body"
+        hx-swap="innerHTML" class="curate-form attach-form">
+    <input type="hidden" name="video" value="{{ same_talk.video_id }}">
+    <input type="hidden" name="ingest" value="0">
+    <button type="submit" class="btn btn-primary">Link them</button>
+    <span class="muted">Joins the video to the talk's row. Nothing is ingested.</span>
+    <span id="attach-flash" class="muted"></span>
+  </form>
+</section>
+{% endif %}
+
+{% if s.talk_id and not s.video_id and not s.is_short and s.status != 'in_progress' %}
+<section class="curate attach">
+  <div class="upload-head">
+    <strong>Have the video?</strong>
+    <span class="muted">
+      A talk HeySummit lists and the channel does not yet — or one whose video
+      has a different title. Paste the YouTube link and it is ingested onto
+      this row.
+    </span>
+  </div>
+  <form hx-post="{{ base }}/video/{{ s.key | urlencode }}/attach" hx-target="#drawer-body"
+        hx-swap="innerHTML" class="curate-form attach-form">
+    <label>
+      <span>YouTube link or id</span>
+      <input type="text" name="video" placeholder="https://www.youtube.com/watch?v=…" required>
+    </label>
+    <button type="submit" class="btn btn-primary">Attach and ingest</button>
+    <span id="attach-flash" class="muted"></span>
+  </form>
+</section>
+{% endif %}
+
+{# Offered whenever something is blank, not only when the blank blocks the graph:
+   Date, Type and Category no longer hold a talk back, and this is the only place
+   in the panel they can be filled in at all. A talk with no video can be
+   curated like any other; the row is the talk, not the video. #}
+{% if s.in_csv and not s.is_short
+      and (s.missing_curation or s.missing_optional) %}
+  {% include "partials/curate.html" %}
+{% endif %}
+
+<section>
+  <h3>Record</h3>
+  <dl class="pairs">
+    {% if s.csv_title and s.csv_title != s.display_title %}
+    <dt>Recorded as</dt>
+    <dd>{{ s.csv_title }}</dd>
+    {% endif %}
+    <dt>Speaker</dt>
+    <dd class="{{ 'none' if not s.speaker }} {{ 'differs' if 'Speaker' in differing }}">{{ s.speaker or 'not recorded' }}</dd>
+    <dt>Event</dt>
+    <dd class="{{ 'none' if not s.event }} {{ 'differs' if 'Event' in differing }}">{{ s.event or 'not recorded' }}</dd>
+    {% for d in disagreement.fields if disagreement and d.field not in ('Speaker', 'Event') %}
+    <dt>{{ d.field }}</dt>
+    <dd class="differs">{{ d.csv }}</dd>
+    {% endfor %}
+    {% if s.duration %}
+    <dt>Length</dt>
+    <dd>{{ s.duration | duration }}</dd>
+    {% endif %}
+    {% if s.published_at %}
+    <dt>{{ 'Premieres' if s.is_upcoming else 'Published' }}</dt>
+    <dd>{{ s.published_at | day }}</dd>
+    {% elif s.talk_date %}
+    <dt>Date</dt>
+    <dd>{{ s.talk_date | day }}</dd>
+    {% endif %}
+    {% if s.video_id %}
+    <dt>Video</dt>
+    <dd><a href="https://www.youtube.com/watch?v={{ s.video_id }}" target="_blank" rel="noopener">{{ s.video_id }} ↗</a></dd>
+    {% endif %}
+    {% if s.web %}
+    <dt>HeySummit</dt>
+    <dd><a href="{{ s.web }}" target="_blank" rel="noopener">programme page ↗</a></dd>
+    {% elif s.before_heysummit %}
+    <dt>HeySummit</dt>
+    <dd class="none">{{ BEFORE_HEYSUMMIT }}</dd>
+    {% endif %}
+    {% if s.missing_curation %}
+    <dt>Needs</dt>
+    <dd>{{ s.missing_curation | join(', ') }}</dd>
+    {% endif %}
+    {% if s.missing_optional %}
+    <dt>Could have</dt>
+    <dd class="none">{{ s.missing_optional | join(', ') }}</dd>
+    {% endif %}
+  </dl>
+</section>
+
+<section>
+  <h3>Presence</h3>
+  <dl class="pairs">
+    <dt>Transcript</dt>
+    <dd class="{{ 'none' if not s.has_transcript }}">{{ s.srt_path if s.has_transcript else 'none on disk' }}</dd>
+    <dt>Plain text</dt>
+    <dd class="{{ 'none' if not s.has_text }}">{{ 'extracted' if s.has_text else 'not extracted' }}</dd>
+    <dt>Tags</dt>
+    {# The count alone is not checkable. Collapsed by default because a talk can
+       carry forty of them and this row sits between two the eye is scanning. #}
+    <dd class="{{ 'none' if not s.has_tags }}">
+      {% if s.tags %}
+        <details class="taglist">
+          <summary>{{ s.tag_count }} extracted</summary>
+          <ul>
+            {% for tag in s.tags %}<li>{{ tag }}</li>{% endfor %}
+          </ul>
+        </details>
+      {% elif s.has_tags %}
+        {{ s.tag_count }} extracted
+      {% else %}
+        none
+      {% endif %}
+    </dd>
+    <dt>Metadata row</dt>
+    <dd class="{{ 'none' if not s.in_csv }}">{{ 'present' if s.in_csv else 'absent' }}</dd>
+    <dt>In graph</dt>
+    <dd class="{{ 'none' if not s.in_graph }}">
+      {% if s.in_graph %}Talk node{{ ', tagged' if s.tagged_in_graph else ', untagged' }}{% else %}absent{% endif %}
+    </dd>
+  </dl>
+</section>
+
+{% if not parsed and (s.parsed_speaker or s.parsed_event) %}
+<section>
+  <h3>Would be parsed from the title</h3>
+  <dl class="pairs">
+    <dt>Speaker</dt>
+    <dd class="{{ 'none' if not s.parsed_speaker }}">{{ s.parsed_speaker or 'could not parse' }}</dd>
+    <dt>Event</dt>
+    <dd class="{{ 'none' if not s.parsed_event }}">{{ s.parsed_event or 'could not parse' }}</dd>
+  </dl>
+  <p class="sub" style="margin-top:.7rem">
+    A preview, not a record. Ingestion also consults the description, and
+    leaves anything it cannot establish blank for a curator.
+  </p>
+</section>
+{% endif %}
+
+{% if parsed %}
+<section>
+  <h3>Parsed from YouTube</h3>
+  <dl class="pairs">
+    {# The full title is what is recorded; the first segment only names the file. #}
+    <dt>Title</dt><dd>{{ parsed.record_title }}</dd>
+    <dt>Filed as</dt><dd>{{ parsed.talk_title }}</dd>
+    <dt>Speaker</dt>
+    <dd class="{{ 'none' if not parsed.speaker }}">
+      {{ parsed.speaker or 'could not parse' }}
+      {% if parsed.speaker_source %}<span class="vid"> · from {{ parsed.speaker_source }}</span>{% endif %}
+    </dd>
+    <dt>Event</dt>
+    <dd class="{{ 'none' if not parsed.event }}">
+      {{ parsed.event or 'could not parse' }}
+      {% if parsed.event_source %}<span class="vid"> · from {{ parsed.event_source }}</span>{% endif %}
+    </dd>
+  </dl>
+  {% if raw and raw.title %}
+    <h3 style="margin-top:1.1rem">Raw title</h3>
+    <div class="raw">{{ raw.title }}</div>
+  {% endif %}
+</section>
+{% endif %}
+
+<section>
+  <h3>Ingestion{% if run %} — run #{{ run.id }}{% endif %}</h3>
+  {% if run %}
+    <dl class="pairs">
+      <dt>Started</dt><dd>{{ run.started_at }}</dd>
+      {% if run.ended_at %}<dt>Finished</dt><dd>{{ run.ended_at }}</dd>{% endif %}
+      <dt>Tags</dt>
+      <dd class="{{ 'none' if not s.tag_count }}">{{ s.tag_count or 'none' }} extracted</dd>
+      <dt>Model</dt>
+      {# Recorded per run, from the tag stage. Absent when the tags were reused
+         from an earlier run, where naming today's model would be a guess. #}
+      {% set tagging = (run.stages | selectattr('stage', 'equalto', 'tag_extraction') | list | first) %}
+      {% set detail = tagging.detail | fromjson if tagging else {} %}
+      {% if detail.model %}
+        <dd><code>{{ detail.model }}</code></dd>
+      {% elif detail.reused %}
+        <dd class="none">tags reused from an earlier run — model not recorded</dd>
+      {% else %}
+        <dd class="none">not recorded</dd>
+      {% endif %}
+
+      {# What the run actually spent. Summed across every paid call it made —
+         the tag extraction, and the speaker recovery when it ran. Tokens are
+         reported by the provider; the money only appears when rates have been
+         configured, because this codebase cannot know a price. #}
+      {% set spend = run_spend(run) %}
+      {% if spend.input_tokens or spend.output_tokens %}
+        <dt>Tokens</dt>
+        <dd>
+          {{ "{:,}".format(spend.input_tokens or 0) }} in ·
+          {{ "{:,}".format(spend.output_tokens or 0) }} out
+          {% if spend.cached_input_tokens %}
+            <span class="muted">({{ "{:,}".format(spend.cached_input_tokens) }} cached)</span>
+          {% endif %}
+          {% if spend.calls > 1 %}
+            <span class="muted">across {{ spend.calls }} calls</span>
+          {% endif %}
+        </dd>
+        <dt>Cost</dt>
+        {% if spend.cost_usd is not none %}
+          <dd>{{ spend.cost_usd | cost }}</dd>
+        {% else %}
+          <dd class="none">rates not configured — see ingest/spend.py</dd>
+        {% endif %}
+      {% endif %}
+    </dl>
+    {% include "partials/stages.html" %}
+    {# The run-level error — a traceback tail, or the failed stage's message —
+       was recorded from the start but never shown. Collapsed: it is for the
+       person debugging, not the person curating. #}
+    {% if run.status == 'failed' and run.error %}
+    <details class="raw-error">
+      <summary>Error detail</summary>
+      <pre>{{ run.error }}</pre>
+    </details>
+    {% endif %}
+  {% else %}
+    <p class="muted">
+      Never run through this service.
+      {% if s.has_tags %}Its {{ s.tag_count }} tags were extracted before the service
+        existed, so the model that produced them was not recorded.{% endif %}
+    </p>
+  {% endif %}
+</section>
